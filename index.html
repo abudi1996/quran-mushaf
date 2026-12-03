@@ -7,27 +7,39 @@
 <style>
 * { box-sizing: border-box; }
 body { margin:0; background:#f4f1e8; color:#263b30; font-family:Arial,sans-serif; }
-header { background:#205b43; color:white; text-align:center; padding:22px; }
+header { background:#205b43; color:white; text-align:center; padding:18px; }
 header h1 { margin:0; font-family:Georgia,serif; font-weight:normal; }
 header p { margin:5px 0 0; font-size:13px; }
-main { max-width:850px; margin:22px auto; padding:0 14px; }
+main { max-width:850px; margin:18px auto; padding:0 12px; }
 .panel { background:#fffdf7; border:1px solid #e5ddca; border-radius:13px; padding:16px; margin-bottom:15px; }
 .toolbar { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
 button, input, select { font:inherit; padding:9px; border:1px solid #d8d0bf; border-radius:8px; }
-button { cursor:pointer; background:white; }
+button { cursor:pointer; background:white; color:inherit; }
 button.primary { background:#205b43; color:white; }
 button:disabled { opacity:.55; cursor:not-allowed; }
-input { width:75px; }
-.mushaf { background:#fffdf7; border:3px double #c9ad70; border-radius:10px; padding:25px 20px; min-height:300px; }
-.surah { text-align:center; font:25px Georgia,serif; color:#205b43; margin-bottom:20px; }
-.arabic { direction:rtl; text-align:justify; font-family:"Times New Roman",serif; font-size:29px; line-height:2.2; }
-.verse { cursor:pointer; border-radius:5px; padding:2px; }
-.verse:hover { background:#f1ead8; }
-.verse.selected { background:#f2dfaa; outline:1px solid #c9a653; }
-.verse.playing { background:#d8ead9; outline:2px solid #205b43; }
-.number { color:#b28b3c; font-size:19px; }
+input[type=number] { width:75px; }
+.book { max-width:620px; margin:0 auto 15px; padding:20px 18px 14px; background:linear-gradient(#fdf9ea,#f7efd6); border:3px solid #b8923f; border-radius:6px; box-shadow:inset 0 0 0 5px #fdf9ea, inset 0 0 0 7px #b8923f, 0 6px 18px rgba(0,0,0,.2); touch-action:pan-y; }
+.ph { display:flex; justify-content:space-between; align-items:center; direction:rtl; color:#205b43; border-bottom:1px solid #d8c48f; padding:0 4px 6px; margin-bottom:10px; min-height:32px; font-size:17px; }
+.ph .sname { font-size:22px; }
+.pf { text-align:center; margin-top:10px; direction:ltr; }
+.pnum { display:inline-block; min-width:38px; padding:3px 10px; border:2px solid #b8923f; border-radius:20px; color:#205b43; font-size:17px; background:#fdf9ea; }
+.page { max-width:560px; margin:0 auto; direction:rtl; --fs:30px; min-height:420px; }
+.mline { display:flex; justify-content:space-between; align-items:center; direction:rtl; white-space:nowrap; font-size:var(--fs); line-height:1.75; min-height:1.75em; }
+.mline.short { justify-content:center; gap:.3em; }
+.mline.measure { width:max-content; justify-content:flex-start; }
+.mline.hdr { justify-content:center; border:2px solid #b8923f; border-radius:8px; background:#f2e8c7; margin:3px 0; color:#205b43; }
+.sname { font-family:'surahnames',serif; font-size:1.15em; }
+.bsm { font-family:'bsmfont',serif; justify-content:center; }
+/* Die Glyphen der Basmala-Schrift sind für Links-nach-rechts-Satz kodiert */
+.bsm.glyphs { direction:ltr; unicode-bidi:bidi-override; }
+.w { cursor:pointer; padding:0 .06em; border-radius:4px; flex:none; }
+.w:hover { background:#f1ead8; }
+.w.selected { background:#f2dfaa; }
+.w.playing { background:#bfe0c4; outline:1px solid #205b43; }
+.pageinfo { text-align:center; font:13px Arial,sans-serif; color:#778078; direction:ltr; margin-top:8px; }
+.loading { direction:ltr; text-align:center; padding:120px 10px; font:14px Arial; color:#778078; white-space:normal; }
 label { display:block; font-size:13px; margin-bottom:5px; }
-.controls { display:flex; flex-wrap:wrap; gap:15px; }
+.controls { display:flex; flex-wrap:wrap; gap:15px; align-items:flex-end; }
 .status { background:#f1eee5; padding:11px; border-radius:8px; margin-top:13px; font-size:14px; }
 .small { color:#778078; font-size:12px; }
 .audio-buttons { display:flex; gap:10px; flex-wrap:wrap; margin-top:12px; }
@@ -36,44 +48,55 @@ label { display:block; font-size:13px; margin-bottom:5px; }
 .bar { height:10px; background:#e8e2d0; border-radius:6px; overflow:hidden; }
 .bar > div { height:100%; width:0; background:#205b43; transition:width .2s linear; }
 .bar.step > div { background:#c9a653; transition:width .3s ease; }
-@media(max-width:500px) { .arabic { font-size:25px; } .mushaf { padding:18px 12px; } }
+body.dark { background:#121a16; color:#dbe4de; }
+body.dark .panel { background:#1a2520; border-color:#2b3a32; }
+body.dark button, body.dark input, body.dark select { background:#223029; color:#dbe4de; border-color:#35473d; }
+body.dark button.primary { background:#2f7a59; color:#fff; }
+body.dark .book { background:linear-gradient(#1d2a23,#18231d); border-color:#8d7230; box-shadow:inset 0 0 0 5px #1d2a23, inset 0 0 0 7px #8d7230, 0 6px 18px rgba(0,0,0,.5); }
+body.dark .mline { color:#ece7d3; }
+body.dark .ph, body.dark .mline.hdr, body.dark .pnum { color:#d9c98f; border-color:#8d7230; }
+body.dark .mline.hdr { background:#26352c; }
+body.dark .pnum { background:#1d2a23; }
+body.dark .w:hover { background:#2b3a32; }
+body.dark .w.selected { background:#5a4a1c; }
+body.dark .w.playing { background:#245c3b; outline-color:#6fcf97; }
+body.dark .status { background:#223029; }
+body.dark .bar { background:#2b3a32; }
+body.dark .small, body.dark .pageinfo, body.dark .progress-label { color:#9fb0a6; }
 </style>
 </head>
 <body>
-<header><h1>القرآن الكريم</h1><p>Mein Quran · Werbefreie Demo</p></header>
+<header><h1>القرآن الكريم</h1><p>Mein Quran · Madani Mushaf · Werbefreie Demo</p></header>
 <main>
 <section class="panel toolbar">
-<div><strong>Madani Mushaf</strong><div class="small">604 Seiten – Demo-Version</div></div>
-<div><button onclick="changePage(-1)">←</button> Seite <input id="page" type="number" min="1" max="604" value="1" onchange="showPage()"> / 604 <button onclick="changePage(1)">→</button></div>
-</section>
-<section class="mushaf">
-<div class="surah" id="surah">سُورَةُ الْفَاتِحَةِ – Al-Fatiha</div>
-<div class="arabic" id="verses">
-<span class="verse" data-v="1">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ <span class="number">۝١</span></span>
-<span class="verse" data-v="2">الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ <span class="number">۝٢</span></span>
-<span class="verse" data-v="3">الرَّحْمَٰنِ الرَّحِيمِ <span class="number">۝٣</span></span>
-<span class="verse" data-v="4">مَالِكِ يَوْمِ الدِّينِ <span class="number">۝٤</span></span>
-<span class="verse" data-v="5">إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ <span class="number">۝٥</span></span>
-<span class="verse" data-v="6">اهْدِنَا الصِّرَاطَ الْمُسْتَقِيمَ <span class="number">۝٦</span></span>
-<span class="verse" data-v="7">صِرَاطَ الَّذِينَ أَنْعَمْتَ عَلَيْهِمْ غَيْرِ الْمَغْضُوبِ عَلَيْهِمْ وَلَا الضَّالِّينَ <span class="number">۝٧</span></span>
-</div>
-<p class="small" style="text-align:center">Ersten Vers antippen = Start. Zweiten Vers antippen = Ende.</p>
-</section>
-<section class="panel">
-<h2>Verswiederholung</h2>
+<div><strong>Madani Mushaf</strong><div class="small">604 Seiten · 15 Zeilen · wie gedruckt</div></div>
 <div class="controls">
-<div><label>Startvers</label><input id="start" type="number" min="1" max="7" value="1"></div>
-<div><label>Endvers</label><input id="end" type="number" min="1" max="7" value="7"></div>
+<select id="surahJump" aria-label="Sure"></select>
+<div><button onclick="changePage(1)" title="Nächste Seite">← Nächste</button> Seite <input id="page" type="number" min="1" max="604" value="1" onchange="showPage()"> / 604 <button onclick="changePage(-1)" title="Vorherige Seite">Vorherige →</button></div>
+<div class="audio-buttons" style="margin:0"><button id="bmSet" title="Lesezeichen auf dieser Seite setzen">🔖 Merken</button><button id="bmGo" title="Zum Lesezeichen springen">Zum Lesezeichen</button><button id="darkBtn" title="Nachtmodus">🌙</button></div>
 </div>
-<div class="status" id="status">Ausgewählt: Al-Fatiha, Vers 1–7</div>
 </section>
+
+<section class="book" id="mushaf">
+<div class="ph" id="ph"></div>
+<div class="page" id="verses"><div class="loading">Lade Seite …</div></div>
+<div class="pf"><span class="pnum" id="pnum"></span></div>
+<div class="pageinfo" id="pageInfo"></div>
+<p class="small" style="text-align:center">Ersten Vers antippen = Start. Zweiten Vers antippen = Ende (auch auf einer anderen Seite). Wischen = Seite wechseln.</p>
+</section>
+
+<section class="panel">
+<h2>Auswahl</h2>
+<div class="status" id="status">Noch nichts ausgewählt. Tippe einen Vers an.</div>
+<div class="audio-buttons"><button id="clearSel">Auswahl löschen</button></div>
+</section>
+
 <section class="panel">
 <h2>Auswendiglernen</h2>
 <label for="reciter">Rezitator</label>
 <select id="reciter"><option value="Alafasy_128kbps">Mishary Rashid Al-Afasy</option></select>
 <div class="controls" style="margin-top:15px">
 <div><label for="speed">Geschwindigkeit</label><select id="speed"><option value="0.75">0,75x</option><option value="1" selected>Normal</option><option value="1.25">1,25x</option></select></div>
-<div><label>Lernbereich</label><div class="small">Wähle oben per Antippen Start- und Endvers.</div></div>
 </div>
 <p id="audioStatus" class="status">Wähle einen Versbereich und drücke „Lernen starten“.</p>
 <div class="progress-wrap">
@@ -91,30 +114,187 @@ label { display:block; font-size:13px; margin-bottom:5px; }
 <audio id="quranAudio" preload="none"></audio>
 <p class="small">Ablauf: Neuer Vers wiederholt sich allein. Nach „Weiter“ wiederholt sich der neue Vers mit allen vorherigen Versen. Am Ende läuft die komplette Gruppe in einer Endlosschleife. Tastatur-/Kopfhörertasten: Play/Pause = Pause/Fortsetzen, Nächster Titel = Weiter, Vorheriger Titel = Schritt neu starten.</p>
 </section>
-<section class="panel"><strong>Hinweis zur Demo</strong><p class="small">Aktuell sind Al-Fatiha und der Auswendiglern-Modus als Beispiel enthalten. Die restlichen 603 Seiten, die originale Madani-Schrift und weitere Rezitatoren müssen noch eingebunden werden. Diese Demo ist noch keine vollständige Quran-Ausgabe.</p></section>
+
+<section class="panel"><strong>Quellen und Hinweise</strong><p class="small">Seitenlayout: Madani Mushaf (King Fahd Complex), Seitendaten aus dem Projekt zonetecde/mushaf-layout, Schriften (QCF) von Quran Foundation / KFGQPC. Audio: EveryAyah.com, Mishary Al-Afasy. Vor einer öffentlichen Veröffentlichung müssen die Nutzungsrechte von Schriften und Audio geprüft werden.</p></section>
 </main>
 <script>
-let firstTap=null;
+const VC=[7,286,200,176,120,165,206,75,129,109,123,111,43,52,99,128,111,110,98,135,112,78,118,64,77,227,93,88,69,60,34,30,73,54,45,83,182,88,75,85,54,53,89,59,37,35,38,29,18,45,60,49,62,55,78,96,29,22,24,13,14,11,11,18,12,12,30,52,52,44,28,28,20,56,40,31,50,40,46,42,29,19,36,25,22,17,19,26,30,20,15,21,11,8,8,19,5,8,8,11,11,8,3,9,5,4,7,3,6,3,5,4,5,6];
+const SP=[1,2,50,77,106,128,151,177,187,208,221,235,249,255,262,267,282,293,305,312,322,332,342,350,359,367,377,385,396,404,411,415,418,428,434,440,446,453,458,467,477,483,489,496,499,502,507,511,515,518,520,523,526,528,531,534,537,542,545,549,551,553,554,556,558,560,562,564,566,568,570,572,574,575,577,578,580,582,583,585,586,587,587,589,590,591,591,592,593,594,595,595,596,596,597,597,598,598,599,599,600,600,601,601,601,602,602,602,603,603,603,604,604,604];
+const NM="Al-Fatihah,Al-Baqarah,Ali 'Imran,An-Nisa,Al-Ma'idah,Al-An'am,Al-A'raf,Al-Anfal,At-Tawbah,Yunus,Hud,Yusuf,Ar-Ra'd,Ibrahim,Al-Hijr,An-Nahl,Al-Isra,Al-Kahf,Maryam,Taha,Al-Anbya,Al-Hajj,Al-Mu'minun,An-Nur,Al-Furqan,Ash-Shu'ara,An-Naml,Al-Qasas,Al-'Ankabut,Ar-Rum,Luqman,As-Sajdah,Al-Ahzab,Saba,Fatir,Ya-Sin,As-Saffat,Sad,Az-Zumar,Ghafir,Fussilat,Ash-Shuraa,Az-Zukhruf,Ad-Dukhan,Al-Jathiyah,Al-Ahqaf,Muhammad,Al-Fath,Al-Hujurat,Qaf,Adh-Dhariyat,At-Tur,An-Najm,Al-Qamar,Ar-Rahman,Al-Waqi'ah,Al-Hadid,Al-Mujadila,Al-Hashr,Al-Mumtahanah,As-Saf,Al-Jumu'ah,Al-Munafiqun,At-Taghabun,At-Talaq,At-Tahrim,Al-Mulk,Al-Qalam,Al-Haqqah,Al-Ma'arij,Nuh,Al-Jinn,Al-Muzzammil,Al-Muddaththir,Al-Qiyamah,Al-Insan,Al-Mursalat,An-Naba,An-Nazi'at,'Abasa,At-Takwir,Al-Infitar,Al-Mutaffifin,Al-Inshiqaq,Al-Buruj,At-Tariq,Al-A'la,Al-Ghashiyah,Al-Fajr,Al-Balad,Ash-Shams,Al-Layl,Ad-Duhaa,Ash-Sharh,At-Tin,Al-'Alaq,Al-Qadr,Al-Bayyinah,Az-Zalzalah,Al-'Adiyat,Al-Qari'ah,At-Takathur,Al-'Asr,Al-Humazah,Al-Fil,Quraysh,Al-Ma'un,Al-Kawthar,Al-Kafirun,An-Nasr,Al-Masad,Al-Ikhlas,Al-Falaq,An-Nas".split(",");
+const CUM=[];(function(){let s=0;VC.forEach(c=>{CUM.push(s);s+=c;});})();
+function gIndex(s,a){return CUM[s-1]+a;}
+function fromG(g){for(let i=113;i>=0;i--){if(CUM[i]<g)return{s:i+1,a:g-CUM[i]};}return{s:1,a:1};}
+function key(g){const k=fromG(g);return k.s+":"+k.a;}
+function ar(n){return String(n).replace(/\d/g,d=>"٠١٢٣٤٥٦٧٨٩"[d]);}
+const JP=[1,22,42,62,82,102,121,142,162,182,201,222,242,262,282,302,322,342,362,382,402,422,442,462,482,502,522,542,562,582];
+function juzOfPage(p){return JP.filter(s=>s<=p).length;}
+
+const DATA_BASE="https://raw.githubusercontent.com/zonetecde/mushaf-layout/refs/heads/v2/mushaf/QPC1/page-";
+const FONT_BASE="https://verses.quran.foundation/fonts/quran/hafs/v1/woff2/p";
+const SURAH_FONT="https://verses.quran.foundation/fonts/quran/surah-names/v1/sura_names.woff2";
+const BSM_FONT="https://raw.githubusercontent.com/zonetecde/mushaf-layout/refs/heads/v2/fonts/QPC1/QPC1BSML.ttf";
+const BSM_FALLBACK="بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ";
+
 const player=document.getElementById("quranAudio");
 const startBtn=document.getElementById("startLearning");
 const pauseBtn=document.getElementById("pauseResume");
 const nextBtn=document.getElementById("nextStep");
 const finishBtn=document.getElementById("finishLearning");
 const audioStatus=document.getElementById("audioStatus");
-let learningStart=1,learningEnd=7,currentNewVerse=1,learningPhase="idle";
+const box=document.getElementById("verses");
+
+let selStart=null,selEnd=null,pendingTap=false;
+let curPage=1,renderToken=0;
+let learningStart=1,learningEnd=1,currentNewVerse=1,learningPhase="idle";
 let playbackFrom=1,playbackTo=1,currentPlayingVerse=1,stepIndex=0,totalSteps=1,rounds=0,paused=false;
-const FATIHA_HTML=`<span class="verse" data-v="1">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ <span class="number">۝١</span></span><span class="verse" data-v="2">الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ <span class="number">۝٢</span></span><span class="verse" data-v="3">الرَّحْمَٰنِ الرَّحِيمِ <span class="number">۝٣</span></span><span class="verse" data-v="4">مَالِكِ يَوْمِ الدِّينِ <span class="number">۝٤</span></span><span class="verse" data-v="5">إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ <span class="number">۝٥</span></span><span class="verse" data-v="6">اهْدِنَا الصِّرَاطَ الْمُسْتَقِيمَ <span class="number">۝٦</span></span><span class="verse" data-v="7">صِرَاطَ الَّذِينَ أَنْعَمْتَ عَلَيْهِمْ غَيْرِ الْمَغْضُوبِ عَلَيْهِمْ وَلَا الضَّالِّينَ <span class="number">۝٧</span></span>`;
+const pageCache=new Map(),fontCache=new Map();
 
-function connectVerses(){document.querySelectorAll(".verse").forEach(el=>{el.onclick=function(){const v=Number(this.dataset.v);if(firstTap===null){firstTap=v;document.getElementById("start").value=v;document.getElementById("end").value=v;document.getElementById("status").textContent="Startvers "+v+" gesetzt. Jetzt Endvers antippen.";}else{document.getElementById("start").value=Math.min(firstTap,v);document.getElementById("end").value=Math.max(firstTap,v);firstTap=null;updateSelection();}highlight();};});}
-function highlight(){const a=Number(document.getElementById("start").value),b=Number(document.getElementById("end").value);document.querySelectorAll(".verse").forEach(el=>{const v=Number(el.dataset.v);el.classList.toggle("selected",v>=Math.min(a,b)&&v<=Math.max(a,b));});}
-function updateSelection(){const a=document.getElementById("start").value,b=document.getElementById("end").value;document.getElementById("status").textContent="Ausgewählt: Al-Fatiha, Vers "+a+"–"+b;highlight();}
-document.getElementById("start").onchange=updateSelection;
-document.getElementById("end").onchange=updateSelection;
-function changePage(delta){const input=document.getElementById("page");input.value=Math.max(1,Math.min(604,Number(input.value)+delta));showPage();}
-function showPage(){const p=Math.max(1,Math.min(604,Number(document.getElementById("page").value)||1));document.getElementById("page").value=p;const verses=document.getElementById("verses"),title=document.getElementById("surah");if(p===1){title.textContent="سُورَةُ الْفَاتِحَةِ – Al-Fatiha";verses.innerHTML=FATIHA_HTML;connectVerses();highlight();}else{title.textContent="Mushaf-Seite "+p;verses.innerHTML='<p style="direction:ltr;text-align:center;padding:65px 10px;font:14px Arial;color:#778078">Die Quran-Daten für diese Seite sind noch nicht eingebunden.</p>';}}
+function withTimeout(p,ms){return Promise.race([p,new Promise(r=>setTimeout(()=>r(false),ms))]);}
+function loadFont(name,url){
+  if(fontCache.has(name))return fontCache.get(name);
+  const pr=(async()=>{const ff=new FontFace(name,`url(${url})`);await ff.load();document.fonts.add(ff);return true;})().catch(()=>false);
+  fontCache.set(name,pr);return pr;
+}
+async function loadPageData(p){
+  if(pageCache.has(p))return pageCache.get(p);
+  const r=await fetch(DATA_BASE+String(p).padStart(3,"0")+".json");
+  if(!r.ok)throw new Error("HTTP "+r.status);
+  const d=await r.json();
+  d.verses=new Set();
+  (d.lines||[]).forEach(l=>(l.words||[]).forEach(w=>{const q=String(w.location).split(":").map(Number);w.g=gIndex(q[0],q[1]);d.verses.add(w.g);}));
+  pageCache.set(p,d);return d;
+}
 
-function audioUrl(ayah){const reciter=document.getElementById("reciter").value;return `https://everyayah.com/data/${reciter}/001${String(ayah).padStart(3,"0")}.mp3`;}
-function markLearningVerses(from,to){document.querySelectorAll(".verse").forEach(el=>{const v=Number(el.dataset.v);el.classList.toggle("playing",v>=from&&v<=to);});}
+function applySelection(){
+  const a=selStart===null?0:Math.min(selStart,selEnd),b=selStart===null?-1:Math.max(selStart,selEnd);
+  box.querySelectorAll(".w").forEach(el=>el.classList.toggle("selected",el._g>=a&&el._g<=b));
+  const st=document.getElementById("status");
+  if(selStart===null){st.textContent="Noch nichts ausgewählt. Tippe einen Vers an.";}
+  else if(pendingTap){st.textContent="Startvers "+key(selStart)+" gesetzt. Jetzt Endvers antippen (auch auf einer anderen Seite) oder für nur diesen Vers direkt „Lernen starten“.";}
+  else{st.textContent="Ausgewählt: "+key(a)+" – "+key(b)+" ("+(b-a+1)+" Verse)";}
+}
+function markPlaying(from,to){box.querySelectorAll(".w").forEach(el=>el.classList.toggle("playing",el._g>=from&&el._g<=to));}
+
+box.addEventListener("click",e=>{
+  const el=e.target.closest(".w");if(!el)return;
+  if(learningPhase!=="idle"){audioStatus.textContent="Beende erst die Lernsession („Fertig“), um eine neue Auswahl zu treffen.";return;}
+  const g=el._g;
+  if(!pendingTap){selStart=g;selEnd=g;pendingTap=true;}
+  else{selEnd=g;pendingTap=false;}
+  applySelection();
+});
+document.getElementById("clearSel").addEventListener("click",()=>{if(learningPhase!=="idle")return;selStart=null;selEnd=null;pendingTap=false;applySelection();});
+
+function fitPage(p){
+  const lines=[...box.querySelectorAll(".mline.txt")];if(!lines.length)return;
+  box.style.setProperty("--fs","100px");
+  lines.forEach(l=>l.classList.add("measure","short"));
+  lines.forEach(l=>l.classList.remove("short"));
+  const widths=lines.map(l=>l.scrollWidth);
+  lines.forEach(l=>l.classList.remove("measure"));
+  const maxW=Math.max(...widths,1);
+  const size=Math.max(12,Math.min(52,100*(box.clientWidth/maxW)*0.99));
+  box.style.setProperty("--fs",size+"px");
+  lines.forEach((l,i)=>{l.classList.toggle("short",p<=2||widths[i]/maxW<0.86);});
+}
+
+function renderHeader(p,data,sOk){
+  const ph=document.getElementById("ph");ph.innerHTML="";
+  const first=[...data.verses].sort((a,b)=>a-b)[0];
+  const sNum=first?fromG(first).s:1;
+  const right=document.createElement("span");right.className="sname";
+  right.textContent=sOk?String(sNum).padStart(3,"0"):NM[sNum-1];
+  if(!sOk)right.style.fontFamily="serif";
+  const left=document.createElement("span");left.textContent="الجزء "+ar(juzOfPage(p));
+  ph.appendChild(right);ph.appendChild(left);
+  document.getElementById("pnum").textContent=ar(p);
+}
+
+async function renderPage(p,chosen){
+  const my=++renderToken;
+  box.innerHTML='<div class="loading">Lade Seite '+p+' …</div>';
+  document.getElementById("pageInfo").textContent="";
+  let data;
+  try{data=await loadPageData(p);}
+  catch(e){if(my===renderToken)box.innerHTML='<div class="loading">Seite '+p+' konnte nicht geladen werden. Bitte Internetverbindung prüfen und neu laden.</div>';return;}
+  const [fOk,sOk,bOk]=await Promise.all([withTimeout(loadFont("QCF1_"+p,FONT_BASE+p+".woff2"),8000),withTimeout(loadFont("surahnames",SURAH_FONT),8000),withTimeout(loadFont("bsmfont",BSM_FONT),8000)]);
+  if(my!==renderToken)return;
+  box.innerHTML="";
+  data.lines.forEach(line=>{
+    const div=document.createElement("div");
+    if(line.type==="surah-header"){
+      div.className="mline hdr";const s=document.createElement("span");s.className="sname";
+      s.textContent=sOk?String(line.surah):(line.text||"");
+      if(!sOk)s.style.fontFamily="serif";div.appendChild(s);
+    }else if(line.type==="basmala"){
+      div.className="mline hdr bsmline";div.style.background="none";div.style.border="none";
+      const s=document.createElement("span");s.className="bsm";
+      s.textContent=bOk?(line.qpcV1||line.qpcV2||BSM_FALLBACK):BSM_FALLBACK;
+      if(bOk&&(line.qpcV1||line.qpcV2))s.classList.add("glyphs");if(!bOk)s.style.fontFamily="serif";div.appendChild(s);
+    }else{
+      div.className="mline txt";
+      (line.words||[]).forEach(w=>{
+        const sp=document.createElement("span");sp.className="w";sp._g=w.g;
+        if(fOk&&w.qpcV1){sp.textContent=w.qpcV1;sp.style.fontFamily='"QCF1_'+p+'"';}
+        else{sp.textContent=w.word||"";sp.style.fontFamily="serif";}
+        div.appendChild(sp);
+      });
+    }
+    box.appendChild(div);
+  });
+  renderHeader(p,data,sOk);
+  fitPage(p);applySelection();
+  if(learningPhase!=="idle")markPlaying(playbackFrom,playbackTo);
+  const first=[...data.verses].sort((a,b)=>a-b)[0];
+  const sName=first?NM[fromG(first).s-1]:"";
+  if(first)document.getElementById("surahJump").value=String(chosen||fromG(first).s);
+  document.getElementById("pageInfo").textContent="Seite "+p+" · "+sName+(fOk?"":" (Schrift nicht geladen – Ersatzdarstellung)");
+  [p+1,p-1].forEach(n=>{if(n>=1&&n<=604)loadPageData(n).catch(()=>{});});
+  if(fOk&&p<604)loadFont("QCF1_"+(p+1),FONT_BASE+(p+1)+".woff2");
+}
+function gotoPage(p,chosen){
+  curPage=Math.max(1,Math.min(604,Number(p)||1));
+  document.getElementById("page").value=curPage;
+  try{localStorage.setItem("mushafPage",curPage);}catch(e){}
+  document.getElementById("surahJump").value=String(chosen||surahOfPage(curPage));
+  renderPage(curPage,chosen);
+}
+function surahOfPage(p){let s=1;for(let i=0;i<114;i++){if(SP[i]<=p)s=i+1;}return s;}
+function changePage(d){gotoPage(curPage+d);}
+function showPage(){gotoPage(document.getElementById("page").value);}
+async function followVerse(g){
+  if(pageCache.has(curPage)&&pageCache.get(curPage).verses.has(g))return;
+  for(const d of [1,2,3,4,-1,-2,-3,-4,5,6,-5,-6]){
+    const p=curPage+d;if(p<1||p>604)continue;
+    try{const data=await loadPageData(p);if(data.verses.has(g)){gotoPage(p);return;}}catch(e){}
+  }
+}
+const jump=document.getElementById("surahJump");
+NM.forEach((n,i)=>{const o=document.createElement("option");o.value=String(i+1);o.textContent=(i+1)+" · "+n;jump.appendChild(o);});
+jump.addEventListener("change",()=>gotoPage(SP[Number(jump.value)-1],Number(jump.value)));
+let tx=null;
+document.getElementById("mushaf").addEventListener("touchstart",e=>{tx=e.touches[0].clientX;},{passive:true});
+document.getElementById("mushaf").addEventListener("touchend",e=>{
+  if(tx===null)return;const dx=e.changedTouches[0].clientX-tx;tx=null;
+  if(Math.abs(dx)>70){changePage(dx<0?1:-1);}
+},{passive:true});
+
+document.getElementById("bmSet").addEventListener("click",()=>{
+  try{localStorage.setItem("mushafBookmark",curPage);}catch(e){}
+  document.getElementById("status").textContent="Lesezeichen gesetzt auf Seite "+curPage+".";
+});
+document.getElementById("bmGo").addEventListener("click",()=>{
+  let b=null;try{b=Number(localStorage.getItem("mushafBookmark"))||null;}catch(e){}
+  if(b)gotoPage(b);else document.getElementById("status").textContent="Noch kein Lesezeichen gesetzt.";
+});
+function setDark(on){document.body.classList.toggle("dark",on);try{localStorage.setItem("mushafDark",on?"1":"0");}catch(e){}}
+document.getElementById("darkBtn").addEventListener("click",()=>setDark(!document.body.classList.contains("dark")));
+try{if(localStorage.getItem("mushafDark")==="1")document.body.classList.add("dark");}catch(e){}
+
+function audioUrl(g){
+  const k=fromG(g),reciter=document.getElementById("reciter").value;
+  return `https://everyayah.com/data/${reciter}/${String(k.s).padStart(3,"0")}${String(k.a).padStart(3,"0")}.mp3`;
+}
 function fmt(t){if(!isFinite(t))t=0;const m=Math.floor(t/60),s=Math.floor(t%60);return m+":"+String(s).padStart(2,"0");}
 function updateStepUI(){
   document.getElementById("stepLabel").textContent=`Schritt ${stepIndex} von ${totalSteps}`;
@@ -135,36 +315,31 @@ player.addEventListener("timeupdate",()=>{
   document.getElementById("timeLabel").textContent=fmt(t)+" / "+fmt(d);
 });
 function setPaused(p){paused=p;pauseBtn.textContent=p?"▶ Fortsetzen":"⏸ Pause";}
-
 function updateMediaSession(){
   if(!("mediaSession" in navigator))return;
-  const label=learningPhase==="idle"?"Bereit":`Vers ${currentPlayingVerse} · Schritt ${stepIndex}/${totalSteps}`;
+  const label=learningPhase==="idle"?"Bereit":`Vers ${key(currentPlayingVerse)} · Schritt ${stepIndex}/${totalSteps}`;
   try{
-    navigator.mediaSession.metadata=new MediaMetadata({title:label,artist:"Mishary Rashid Al-Afasy",album:"Al-Fatiha · Auswendiglernen"});
+    navigator.mediaSession.metadata=new MediaMetadata({title:label,artist:"Mishary Rashid Al-Afasy",album:"Quran · Auswendiglernen"});
     navigator.mediaSession.playbackState=learningPhase==="idle"?"none":(paused?"paused":"playing");
   }catch(e){}
 }
-
-function playVerse(ayah){
-  currentPlayingVerse=ayah;
-  document.getElementById("verseLabel").textContent=`Vers ${ayah} (${ayah-playbackFrom+1} von ${playbackTo-playbackFrom+1})`;
-  player.src=audioUrl(ayah);
+function playVerse(g){
+  currentPlayingVerse=g;
+  document.getElementById("verseLabel").textContent=`Vers ${key(g)} (${g-playbackFrom+1} von ${playbackTo-playbackFrom+1})`;
+  player.src=audioUrl(g);
   player.playbackRate=Number(document.getElementById("speed").value);
-  markLearningVerses(playbackFrom,playbackTo);
+  markPlaying(playbackFrom,playbackTo);
+  followVerse(g);
   updateMediaSession();
   player.play().catch(()=>{audioStatus.textContent="Audio konnte nicht geladen werden. Bitte Internetverbindung prüfen.";});
 }
 function playLearningRange(from,to,message){
   playbackFrom=from;playbackTo=to;rounds=0;
   audioStatus.textContent=message;
-  updateStepUI();
-  setPaused(false);
-  playVerse(from);
+  updateStepUI();setPaused(false);playVerse(from);
 }
-function startNewVerseLoop(){learningPhase="newVerse";playLearningRange(currentNewVerse,currentNewVerse,`Neuer Vers: Vers ${currentNewVerse} wird allein wiederholt. Wenn du ihn kannst, drücke „Weiter“.`);}
-function startGroupLoop(){learningPhase="groupReview";playLearningRange(learningStart,currentNewVerse,`Gruppe wiederholen: Vers ${learningStart}–${currentNewVerse}. Wenn die Verbindung sitzt, drücke „Weiter“.`);}
-function startFinalLoop(){learningPhase="finalReview";playLearningRange(learningStart,learningEnd,`Kompletter Bereich: Vers ${learningStart}–${learningEnd} wird endlos wiederholt. Drücke „Fertig“, um zu beenden.`);}
-
+function startNewVerseLoop(){learningPhase="newVerse";playLearningRange(currentNewVerse,currentNewVerse,`Neuer Vers: ${key(currentNewVerse)} wird allein wiederholt. ${nextBtn.disabled?"Drücke „Fertig“, um zu beenden.":"Wenn du ihn kannst, drücke „Weiter“."}`);}
+function startGroupLoop(){learningPhase="groupReview";playLearningRange(learningStart,currentNewVerse,`Gruppe wiederholen: ${key(learningStart)} – ${key(currentNewVerse)}. ${currentNewVerse===learningEnd?"Das ist der letzte Schritt. Drücke „Fertig“, um zu beenden.":"Wenn die Verbindung sitzt, drücke „Weiter“."}`);}
 function goNext(){
   if(learningPhase==="newVerse"){
     if(currentNewVerse>learningStart){stepIndex++;startGroupLoop();if(currentNewVerse===learningEnd)nextBtn.disabled=true;}
@@ -177,8 +352,7 @@ function goNext(){
 }
 function restartStep(){
   if(learningPhase==="idle")return;
-  playbackFrom=playbackFrom;rounds=0;updateStepUI();
-  setPaused(false);playVerse(playbackFrom);
+  rounds=0;updateStepUI();setPaused(false);playVerse(playbackFrom);
 }
 function togglePause(){
   if(learningPhase==="idle")return;
@@ -188,16 +362,15 @@ function togglePause(){
   }else{
     setPaused(false);
     player.play().catch(()=>{audioStatus.textContent="Audio konnte nicht geladen werden. Bitte Internetverbindung prüfen.";});
-    audioStatus.textContent=`Weiter bei Vers ${currentPlayingVerse}.`;
+    audioStatus.textContent=`Weiter bei Vers ${key(currentPlayingVerse)}.`;
   }
   updateMediaSession();
 }
-
 startBtn.addEventListener("click",()=>{
-  const start=Number(document.getElementById("start").value),end=Number(document.getElementById("end").value);
-  if(start<1||end>7||start>end){audioStatus.textContent="Bitte einen gültigen Bereich von Vers 1 bis 7 auswählen.";return;}
-  learningStart=start;learningEnd=end;currentNewVerse=start;
-  const n=end-start+1;
+  if(selStart===null){audioStatus.textContent="Bitte zuerst einen Vers im Mushaf antippen.";return;}
+  pendingTap=false;applySelection();
+  learningStart=Math.min(selStart,selEnd);learningEnd=Math.max(selStart,selEnd);currentNewVerse=learningStart;
+  const n=learningEnd-learningStart+1;
   totalSteps=2*n-1;stepIndex=1;
   startBtn.disabled=true;pauseBtn.disabled=false;finishBtn.disabled=false;nextBtn.disabled=(n===1);
   startNewVerseLoop();
@@ -209,36 +382,34 @@ finishBtn.addEventListener("click",()=>{
   learningPhase="idle";setPaused(false);
   startBtn.disabled=false;pauseBtn.disabled=true;nextBtn.disabled=true;finishBtn.disabled=true;
   audioStatus.textContent="Lernsession beendet.";
-  markLearningVerses(0,0);resetUI();updateMediaSession();
+  markPlaying(0,-1);resetUI();updateMediaSession();
 });
-
 player.addEventListener("pause",()=>{
   if(learningPhase==="idle"||player.ended)return;
   if(!paused){setPaused(true);audioStatus.textContent="Pausiert – die Position bleibt erhalten. Drücke „Fortsetzen“.";updateMediaSession();}
 });
 player.addEventListener("play",()=>{
   if(learningPhase==="idle")return;
-  if(paused){setPaused(false);audioStatus.textContent=`Weiter bei Vers ${currentPlayingVerse}.`;updateMediaSession();}
+  if(paused){setPaused(false);audioStatus.textContent=`Weiter bei Vers ${key(currentPlayingVerse)}.`;updateMediaSession();}
 });
 player.addEventListener("ended",()=>{
   if(learningPhase==="idle"||paused)return;
   if(currentPlayingVerse<playbackTo){playVerse(currentPlayingVerse+1);return;}
-  rounds++;updateStepUI();
-  playVerse(playbackFrom);
+  rounds++;updateStepUI();playVerse(playbackFrom);
 });
 player.addEventListener("error",()=>{if(learningPhase!=="idle")audioStatus.textContent="Audio konnte nicht geladen werden. Bitte Internetverbindung prüfen.";});
 document.getElementById("speed").addEventListener("change",e=>{player.playbackRate=Number(e.target.value);});
-
 if("mediaSession" in navigator){
-  const ms=navigator.mediaSession;
-  const set=(a,f)=>{try{ms.setActionHandler(a,f);}catch(e){}};
+  const set=(a,f)=>{try{navigator.mediaSession.setActionHandler(a,f);}catch(e){}};
   set("play",()=>{if(paused)togglePause();});
   set("pause",()=>{if(!paused)togglePause();});
   set("nexttrack",()=>{if(!nextBtn.disabled)goNext();});
   set("previoustrack",()=>restartStep());
   set("stop",()=>{if(!finishBtn.disabled)finishBtn.click();});
 }
-connectVerses();highlight();
+window.addEventListener("resize",()=>{if(box.querySelector(".mline.txt"))fitPage(curPage);});
+let startPage=1;try{startPage=Number(localStorage.getItem("mushafPage"))||1;}catch(e){}
+gotoPage(startPage);
 </script>
 </body>
 </html>
