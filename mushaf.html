@@ -10,6 +10,7 @@ body { margin:0; background:#f4f1e8; color:#263b30; font-family:Arial,sans-serif
 header { background:#205b43; color:white; text-align:center; padding:18px; }
 header h1 { margin:0; font-family:Georgia,serif; font-weight:normal; }
 header p { margin:5px 0 0; font-size:13px; }
+.ver { margin-top:6px; font-size:10px; opacity:.65; letter-spacing:.5px; }
 main { max-width:850px; margin:18px auto; padding:0 12px; }
 .panel { background:#fffdf7; border:1px solid #e5ddca; border-radius:13px; padding:16px; margin-bottom:15px; }
 .toolbar { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
@@ -64,7 +65,7 @@ body.dark .small, body.dark .pageinfo, body.dark .progress-label { color:#9fb0a6
 </style>
 </head>
 <body>
-<header><h1>القرآن الكريم</h1><p>Mein Quran · Madani Mushaf · Werbefreie Demo</p></header>
+<header><h1>القرآن الكريم</h1><p>Mein Quran · Madani Mushaf · Werbefreie Demo</p><div class="ver" id="ver">v1 · 08.12.2026</div></header>
 <main>
 <section class="panel toolbar">
 <div><strong>Madani Mushaf</strong><div class="small">604 Seiten · 15 Zeilen · wie gedruckt</div></div>
@@ -110,7 +111,7 @@ body.dark .small, body.dark .pageinfo, body.dark .progress-label { color:#9fb0a6
 <button id="finishLearning" disabled>■ Fertig</button>
 </div>
 <audio id="quranAudio" preload="none"></audio>
-<p class="small">Ablauf: Neuer Vers wiederholt sich allein. Nach „Weiter“ wiederholt sich der neue Vers mit allen vorherigen Versen. Am Ende läuft die komplette Gruppe in einer Endlosschleife. Tastatur-/Kopfhörertasten: Play/Pause = Pause/Fortsetzen, Nächster Titel = Weiter, Vorheriger Titel = Schritt neu starten, Vor-/Zurückspulen = ±5 Sekunden, Stop = Session beenden. Der Stand (Seite, Auswahl, Lernschritt, Audioposition) wird automatisch gespeichert und nach dem Neustart wiederhergestellt; die Wiedergabe startet dann nach Tipp auf „Fortsetzen“.</p>
+<p class="small">Ablauf: Neuer Vers wiederholt sich allein. Nach „Weiter“ wiederholt sich der neue Vers mit allen vorherigen Versen. Am Ende läuft die komplette Gruppe in einer Endlosschleife. Tastatur-/Kopfhörertasten und Sperrbildschirm: Play/Pause = Pause/Fortsetzen, Nächster Titel = Weiter, Vorheriger Titel = Schritt neu starten, Stop = Session beenden. Der Stand (Seite, Auswahl, Lernschritt, Audioposition) wird automatisch gespeichert und nach dem Neustart wiederhergestellt; die Wiedergabe startet dann nach Tipp auf „Fortsetzen“.</p>
 </section>
 
 <section class="panel"><strong>Quellen und Hinweise</strong><p class="small">Seitenlayout: Madani Mushaf (King Fahd Complex), Seitendaten aus dem Projekt zonetecde/mushaf-layout, Schriften (QCF) von Quran Foundation / KFGQPC. Audio: EveryAyah.com, Saad Al-Ghamdi und Mishary Al-Afasy. Vor einer öffentlichen Veröffentlichung müssen die Nutzungsrechte von Schriften und Audio geprüft werden.</p></section>
@@ -139,12 +140,13 @@ const nextBtn=document.getElementById("nextStep");
 const finishBtn=document.getElementById("finishLearning");
 const audioStatus=document.getElementById("audioStatus");
 const box=document.getElementById("verses");
+player.loop=true;
 
 let selStart=null,selEnd=null,pendingTap=false;
 let curPage=1,renderToken=0;
 let learningStart=1,learningEnd=1,currentNewVerse=1,learningPhase="idle";
 let playbackFrom=1,playbackTo=1,currentPlayingVerse=1,stepIndex=0,totalSteps=1,rounds=0,paused=false;
-let pendingSeek=null,lastSave=0;
+let pendingSeek=null,lastSave=0,switching=false,lastT=0;
 const pageCache=new Map(),fontCache=new Map();
 
 function saveState(){
@@ -320,10 +322,19 @@ function resetUI(){
   document.getElementById("verseLabel").textContent="Aktueller Vers";
   document.getElementById("timeLabel").textContent="0:00 / 0:00";
 }
+function onVerseEnd(){
+  if(learningPhase==="idle"||paused)return;
+  if(currentPlayingVerse<playbackTo){playVerse(currentPlayingVerse+1);return;}
+  rounds++;updateStepUI();
+  if(playbackFrom===playbackTo){saveState();return;}
+  playVerse(playbackFrom);
+}
 player.addEventListener("timeupdate",()=>{
   const d=player.duration,t=player.currentTime;
   document.getElementById("verseBar").style.width=(d?t/d*100:0)+"%";
   document.getElementById("timeLabel").textContent=fmt(t)+" / "+fmt(d);
+  if(learningPhase!=="idle"&&!paused&&!switching&&isFinite(d)&&d>0&&lastT>d-1.2&&t<lastT-0.6&&t<1.0){lastT=t;onVerseEnd();return;}
+  lastT=t;
   const now=Date.now();
   if(now-lastSave>1000){
     lastSave=now;saveState();
@@ -345,8 +356,8 @@ function registerMediaHandlers(){
   set("nexttrack",()=>{if(learningPhase!=="idle"&&!nextBtn.disabled)goNext();});
   set("previoustrack",()=>restartStep());
   set("stop",()=>{if(!finishBtn.disabled)finishBtn.click();});
-  set("seekbackward",d=>{try{player.currentTime=Math.max(0,player.currentTime-((d&&d.seekOffset)||5));}catch(e){}});
-  set("seekforward",d=>{try{player.currentTime=Math.min(player.duration||1e9,player.currentTime+((d&&d.seekOffset)||5));}catch(e){}});
+  set("seekbackward",null);
+  set("seekforward",null);
 }
 function mediaPlay(){
   if(learningPhase==="idle")return;
@@ -369,15 +380,17 @@ function updateMediaSession(){
   }catch(e){}
 }
 function playVerse(g){
-  pendingSeek=null;
+  pendingSeek=null;lastT=0;switching=true;
   currentPlayingVerse=g;
   document.getElementById("verseLabel").textContent=`Vers ${key(g)} (${g-playbackFrom+1} von ${playbackTo-playbackFrom+1})`;
+  try{player.pause();}catch(e){}
   player.src=audioUrl(g);
+  player.loop=true;
   player.playbackRate=Number(document.getElementById("speed").value);
   markPlaying(playbackFrom,playbackTo);
   followVerse(g);
   updateMediaSession();
-  player.play().catch(()=>{audioStatus.textContent="Audio konnte nicht geladen werden. Bitte Internetverbindung prüfen.";});
+  player.play().then(()=>{switching=false;}).catch(e=>{switching=false;if(!(e&&e.name==="AbortError"))audioStatus.textContent="Audio konnte nicht geladen werden. Bitte Internetverbindung prüfen.";});
 }
 function playLearningRange(from,to,message){
   playbackFrom=from;playbackTo=to;rounds=0;
@@ -430,7 +443,7 @@ finishBtn.addEventListener("click",()=>{
   markPlaying(0,-1);resetUI();updateMediaSession();
 });
 player.addEventListener("pause",()=>{
-  if(learningPhase==="idle"||player.ended)return;
+  if(switching||learningPhase==="idle"||player.ended)return;
   if(!paused){setPaused(true);audioStatus.textContent="Pausiert – die Position bleibt erhalten. Drücke „Fortsetzen“.";updateMediaSession();}
 });
 player.addEventListener("play",()=>{
@@ -441,8 +454,8 @@ player.addEventListener("play",()=>{
 player.addEventListener("playing",()=>{if(learningPhase!=="idle")updateMediaSession();});
 player.addEventListener("ended",()=>{
   if(learningPhase==="idle"||paused)return;
-  if(currentPlayingVerse<playbackTo){playVerse(currentPlayingVerse+1);return;}
-  rounds++;updateStepUI();playVerse(playbackFrom);
+  if(playbackFrom===playbackTo){rounds++;updateStepUI();player.currentTime=0;player.play().catch(()=>{});return;}
+  onVerseEnd();
 });
 player.addEventListener("error",()=>{if(learningPhase!=="idle")audioStatus.textContent="Audio konnte nicht geladen werden. Bitte Internetverbindung prüfen.";});
 document.getElementById("speed").addEventListener("change",e=>{player.playbackRate=Number(e.target.value);saveState();});
