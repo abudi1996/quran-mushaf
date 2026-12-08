@@ -11,6 +11,13 @@ header { background:#205b43; color:white; text-align:center; padding:18px; }
 header h1 { margin:0; font-family:Georgia,serif; font-weight:normal; }
 header p { margin:5px 0 0; font-size:13px; }
 .ver { margin-top:6px; font-size:10px; opacity:.65; letter-spacing:.5px; }
+.playerbar { position:sticky; top:0; z-index:20; background:rgba(244,241,232,.96); border-bottom:1px solid #e5ddca; padding:10px 12px 8px; text-align:center; }
+.prow { display:flex; justify-content:center; align-items:center; gap:26px; }
+.pbtn { width:48px; height:48px; border-radius:50%; padding:0; display:flex; align-items:center; justify-content:center; }
+.pbtn.big { width:66px; height:66px; }
+.pbtn svg { width:24px; height:24px; }
+.pbtn.big svg { width:32px; height:32px; }
+.pstat { font-size:12px; color:#556; margin-top:6px; max-height:2.8em; overflow:hidden; }
 main { max-width:850px; margin:18px auto; padding:0 12px; }
 .panel { background:#fffdf7; border:1px solid #e5ddca; border-radius:13px; padding:16px; margin-bottom:15px; }
 .toolbar { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
@@ -48,6 +55,8 @@ label { display:block; font-size:13px; margin-bottom:5px; }
 .bar > div { height:100%; width:0; background:#205b43; transition:width .2s linear; }
 .bar.step > div { background:#c9a653; transition:width .3s ease; }
 body.dark { background:#121a16; color:#dbe4de; }
+body.dark .playerbar { background:rgba(18,26,22,.96); border-color:#2b3a32; }
+body.dark .pstat { color:#9fb0a6; }
 body.dark .panel { background:#1a2520; border-color:#2b3a32; }
 body.dark button, body.dark input, body.dark select { background:#223029; color:#dbe4de; border-color:#35473d; }
 body.dark button.primary { background:#2f7a59; color:#fff; }
@@ -65,7 +74,15 @@ body.dark .small, body.dark .pageinfo, body.dark .progress-label { color:#9fb0a6
 </style>
 </head>
 <body>
-<header><h1>القرآن الكريم</h1><p>Mein Quran · Madani Mushaf · Werbefreie Demo</p><div class="ver" id="ver">v3 · 08.12.2026</div></header>
+<header><h1>القرآن الكريم</h1><p>Mein Quran · Madani Mushaf · Werbefreie Demo</p><div class="ver" id="ver">v4 · 08.12.2026</div></header>
+<div class="playerbar" id="playerbar">
+<div class="prow">
+<button class="pbtn" id="prevStep" disabled aria-label="Einen Schritt zurück"></button>
+<button class="pbtn big primary" id="playBtn" aria-label="Play"></button>
+<button class="pbtn" id="nextStep" disabled aria-label="Weiter"></button>
+</div>
+<div class="pstat" id="pstat"></div>
+</div>
 <main>
 <section class="panel toolbar">
 <div><strong>Madani Mushaf</strong><div class="small">604 Seiten · 15 Zeilen · wie gedruckt</div></div>
@@ -97,7 +114,7 @@ body.dark .small, body.dark .pageinfo, body.dark .progress-label { color:#9fb0a6
 <div class="controls" style="margin-top:15px">
 <div><label for="speed">Geschwindigkeit</label><select id="speed"><option value="0.75">0,75x</option><option value="1" selected>Normal</option><option value="1.25">1,25x</option></select></div>
 </div>
-<p id="audioStatus" class="status">Wähle einen Versbereich und drücke „Lernen starten“.</p>
+<p id="audioStatus" class="status">Wähle einen Versbereich und drücke Play oben.</p>
 <div class="progress-wrap">
 <div class="progress-label"><span id="stepLabel">Schritt – von –</span><span id="roundLabel"></span></div>
 <div class="bar step"><div id="stepBar"></div></div>
@@ -105,13 +122,10 @@ body.dark .small, body.dark .pageinfo, body.dark .progress-label { color:#9fb0a6
 <div class="bar"><div id="verseBar"></div></div>
 </div>
 <div class="audio-buttons">
-<button class="primary" id="startLearning">▶ Lernen starten</button>
-<button id="pauseResume" disabled>⏸ Pause</button>
-<button id="nextStep" disabled>Weiter →</button>
 <button id="finishLearning" disabled>■ Fertig</button>
 </div>
 <audio id="quranAudio" preload="none"></audio>
-<p class="small">Ablauf: Neuer Vers wiederholt sich allein. Nach „Weiter“ wiederholt sich der neue Vers mit allen vorherigen Versen. Am Ende läuft die komplette Gruppe in einer Endlosschleife. Tastatur-/Kopfhörertasten und Sperrbildschirm: Play/Pause = Pause/Fortsetzen, Nächster Titel = Weiter, Vorheriger Titel = Schritt neu starten, Stop = Session beenden. Der Stand (Seite, Auswahl, Lernschritt, Audioposition) wird automatisch gespeichert und nach dem Neustart wiederhergestellt; die Wiedergabe startet dann nach Tipp auf „Fortsetzen“.</p>
+<p class="small">Ablauf: Neuer Vers wiederholt sich allein. Mit „Weiter“ (rechts vom Play-Button) wiederholt sich der neue Vers mit allen vorherigen Versen. Mit „Zurück“ (links) gehst du einen Schritt zurück. Am Ende läuft die komplette Gruppe in einer Endlosschleife. Kopfhörertasten und Sperrbildschirm: Play/Pause = Pause/Fortsetzen, Nächster Titel = Weiter, Vorheriger Titel = einen Schritt zurück, Stop = Session beenden. Der Stand (Seite, Auswahl, Lernschritt, Audioposition) wird automatisch gespeichert und nach dem Neustart wiederhergestellt; die Wiedergabe startet dann nach Tipp auf Play.</p>
 </section>
 
 <section class="panel"><strong>Quellen und Hinweise</strong><p class="small">Seitenlayout: Madani Mushaf (King Fahd Complex), Seitendaten aus dem Projekt zonetecde/mushaf-layout, Schriften (QCF) von Quran Foundation / KFGQPC. Audio: EveryAyah.com, Saad Al-Ghamdi und Mishary Al-Afasy. Vor einer öffentlichen Veröffentlichung müssen die Nutzungsrechte von Schriften und Audio geprüft werden.</p></section>
@@ -133,9 +147,14 @@ const SURAH_FONT="https://verses.quran.foundation/fonts/quran/surah-names/v1/sur
 const BSM_FONT="https://raw.githubusercontent.com/zonetecde/mushaf-layout/refs/heads/v2/fonts/QPC1/QPC1BSML.ttf";
 const BSM_FALLBACK="بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ";
 
+const ICON_PLAY='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>';
+const ICON_PAUSE='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z" fill="currentColor"/></svg>';
+const ICON_PREV='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h2v12H6zM9.5 12l8.5 6V6z" fill="currentColor"/></svg>';
+const ICON_NEXT='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z" fill="currentColor"/></svg>';
+
 const player=document.getElementById("quranAudio");
-const startBtn=document.getElementById("startLearning");
-const pauseBtn=document.getElementById("pauseResume");
+const playBtn=document.getElementById("playBtn");
+const prevBtn=document.getElementById("prevStep");
 const nextBtn=document.getElementById("nextStep");
 const finishBtn=document.getElementById("finishLearning");
 const audioStatus=document.getElementById("audioStatus");
@@ -151,6 +170,11 @@ let groupTrack=null,groupToken=0,roundsBase=0,groupFailed=false;
 const decCache=new Map();
 const pageCache=new Map(),fontCache=new Map();
 
+function updatePlayBtn(){
+  const running=learningPhase!=="idle"&&!paused;
+  playBtn.innerHTML=running?ICON_PAUSE:ICON_PLAY;
+  playBtn.setAttribute("aria-label",running?"Pause":"Play");
+}
 function inVerseTime(){
   const gt=groupTrack;
   const raw=pendingSeek!==null?pendingSeek:(player.currentTime||0);
@@ -324,6 +348,7 @@ function updateStepUI(){
   document.getElementById("stepLabel").textContent=`Schritt ${stepIndex} von ${totalSteps}`;
   document.getElementById("stepBar").style.width=(stepIndex/totalSteps*100)+"%";
   document.getElementById("roundLabel").textContent=rounds>0?`${rounds}. Wiederholung`:"";
+  prevBtn.disabled=(learningPhase==="idle"||stepIndex<=1);
 }
 function resetUI(){
   document.getElementById("stepLabel").textContent="Schritt – von –";
@@ -375,7 +400,7 @@ player.addEventListener("timeupdate",()=>{
 player.addEventListener("loadedmetadata",()=>{
   if(pendingSeek!==null){const t=pendingSeek;pendingSeek=null;try{player.currentTime=Math.min(t,Math.max(0,(player.duration||t)-0.2));}catch(e){}}
 });
-function setPaused(p){paused=p;pauseBtn.textContent=p?"▶ Fortsetzen":"⏸ Pause";}
+function setPaused(p){paused=p;updatePlayBtn();}
 function registerMediaHandlers(){
   if(!("mediaSession" in navigator))return;
   const ms=navigator.mediaSession;
@@ -383,7 +408,7 @@ function registerMediaHandlers(){
   set("play",mediaPlay);
   set("pause",mediaPause);
   set("nexttrack",()=>{if(learningPhase!=="idle"&&!nextBtn.disabled)goNext();});
-  set("previoustrack",()=>restartStep());
+  set("previoustrack",()=>goPrev());
   set("stop",()=>{if(!finishBtn.disabled)finishBtn.click();});
   set("seekbackward",null);
   set("seekforward",null);
@@ -515,8 +540,8 @@ function playLearningRange(from,to,message){
   updateStepUI();setPaused(false);
   if(from===to)playVerse(from);else playGroup(from,to,from,0,message);
 }
-function startNewVerseLoop(){learningPhase="newVerse";playLearningRange(currentNewVerse,currentNewVerse,`Neuer Vers: ${key(currentNewVerse)} wird allein wiederholt. Wenn du ihn kannst, drücke „Weiter“.`);}
-function startGroupLoop(){learningPhase="groupReview";playLearningRange(learningStart,currentNewVerse,`Gruppe wiederholen: ${key(learningStart)} – ${key(currentNewVerse)}. Wenn die Verbindung sitzt, drücke „Weiter“.`);}
+function startNewVerseLoop(){learningPhase="newVerse";playLearningRange(currentNewVerse,currentNewVerse,`Neuer Vers: ${key(currentNewVerse)} wird allein wiederholt. Wenn du ihn kannst, drücke Weiter.`);}
+function startGroupLoop(){learningPhase="groupReview";playLearningRange(learningStart,currentNewVerse,`Gruppe wiederholen: ${key(learningStart)} – ${key(currentNewVerse)}. Wenn die Verbindung sitzt, drücke Weiter.`);}
 function goNext(){
   if(learningPhase==="newVerse"){
     if(currentNewVerse>learningStart){stepIndex++;startGroupLoop();if(currentNewVerse===learningEnd)nextBtn.disabled=true;}
@@ -525,6 +550,17 @@ function goNext(){
   }
   if(learningPhase==="groupReview"){
     if(currentNewVerse<learningEnd){currentNewVerse++;stepIndex++;startNewVerseLoop();}
+  }
+}
+function goPrev(){
+  if(learningPhase==="idle")return;
+  if(stepIndex<=1){restartStep();return;}
+  nextBtn.disabled=false;
+  if(learningPhase==="groupReview"){stepIndex--;startNewVerseLoop();return;}
+  if(learningPhase==="newVerse"&&currentNewVerse>learningStart){
+    const wasSecond=(currentNewVerse-1===learningStart);
+    currentNewVerse--;stepIndex--;
+    if(wasSecond)startNewVerseLoop();else startGroupLoop();
   }
 }
 function restartStep(){
@@ -537,7 +573,7 @@ function togglePause(){
   if(learningPhase==="idle")return;
   if(!paused){
     player.pause();setPaused(true);
-    audioStatus.textContent="Pausiert – die Position bleibt erhalten. Drücke „Fortsetzen“.";
+    audioStatus.textContent="Pausiert – die Position bleibt erhalten. Drücke Play.";
   }else{
     if(playbackFrom!==playbackTo&&!groupTrack&&!groupFailed){
       const inV=pendingSeek!==null?pendingSeek:(player.currentTime||0);
@@ -552,28 +588,29 @@ function togglePause(){
   }
   updateMediaSession();
 }
-startBtn.addEventListener("click",()=>{
+function startSession(){
   if(selStart===null||pendingTap){audioStatus.textContent="Bitte zuerst Start- und Endvers im Mushaf antippen.";return;}
   learningStart=Math.min(selStart,selEnd);learningEnd=Math.max(selStart,selEnd);currentNewVerse=learningStart;
   const n=learningEnd-learningStart+1;
   totalSteps=2*n-1;stepIndex=1;
-  startBtn.disabled=true;pauseBtn.disabled=false;finishBtn.disabled=false;nextBtn.disabled=(n===1);
+  finishBtn.disabled=false;nextBtn.disabled=(n===1);
   startNewVerseLoop();
-});
-pauseBtn.addEventListener("click",togglePause);
+}
+playBtn.addEventListener("click",()=>{if(learningPhase==="idle")startSession();else togglePause();});
+prevBtn.addEventListener("click",goPrev);
 nextBtn.addEventListener("click",goNext);
 finishBtn.addEventListener("click",()=>{
   groupToken++;
   player.pause();player.currentTime=0;pendingSeek=null;
   clearGroup();
   learningPhase="idle";setPaused(false);
-  startBtn.disabled=false;pauseBtn.disabled=true;nextBtn.disabled=true;finishBtn.disabled=true;
+  nextBtn.disabled=true;finishBtn.disabled=true;prevBtn.disabled=true;
   audioStatus.textContent="Lernsession beendet.";
   markPlaying(0,-1);resetUI();updateMediaSession();
 });
 player.addEventListener("pause",()=>{
   if(switching||learningPhase==="idle"||player.ended)return;
-  if(!paused){setPaused(true);audioStatus.textContent="Pausiert – die Position bleibt erhalten. Drücke „Fortsetzen“.";updateMediaSession();}
+  if(!paused){setPaused(true);audioStatus.textContent="Pausiert – die Position bleibt erhalten. Drücke Play.";updateMediaSession();}
 });
 player.addEventListener("play",()=>{
   if(learningPhase==="idle")return;
@@ -589,6 +626,11 @@ player.addEventListener("ended",()=>{
 player.addEventListener("error",()=>{if(learningPhase!=="idle")audioStatus.textContent="Audio konnte nicht geladen werden. Bitte Internetverbindung prüfen.";});
 document.getElementById("speed").addEventListener("change",e=>{player.playbackRate=Number(e.target.value);saveState();});
 document.getElementById("reciter").addEventListener("change",()=>{saveState();updateMediaSession();});
+prevBtn.innerHTML=ICON_PREV;
+nextBtn.innerHTML=ICON_NEXT;
+updatePlayBtn();
+new MutationObserver(()=>{document.getElementById("pstat").textContent=audioStatus.textContent;}).observe(audioStatus,{childList:true,characterData:true,subtree:true});
+document.getElementById("pstat").textContent=audioStatus.textContent;
 registerMediaHandlers();
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)registerMediaHandlers();});
 window.addEventListener("resize",()=>{if(box.querySelector(".mline.txt"))fitPage(curPage);});
@@ -608,7 +650,7 @@ if(saved){
       learningPhase=saved.lp;learningStart=saved.ls;learningEnd=saved.le;currentNewVerse=saved.cn;
       playbackFrom=saved.pf;playbackTo=saved.pt;currentPlayingVerse=saved.cv;
       stepIndex=saved.si;totalSteps=saved.ts;rounds=saved.ro||0;
-      startBtn.disabled=true;pauseBtn.disabled=false;finishBtn.disabled=false;
+      finishBtn.disabled=false;
       nextBtn.disabled=(learningStart===learningEnd)||(learningPhase==="groupReview"&&currentNewVerse>=learningEnd);
       pendingSeek=Number(saved.t)||0;
       player.preload="auto";
@@ -618,7 +660,7 @@ if(saved){
       updateStepUI();
       document.getElementById("verseLabel").textContent=`Vers ${key(currentPlayingVerse)} (${currentPlayingVerse-playbackFrom+1} von ${playbackTo-playbackFrom+1})`;
       document.getElementById("timeLabel").textContent=fmt(pendingSeek)+" / –";
-      audioStatus.textContent=`Stand wiederhergestellt: Vers ${key(currentPlayingVerse)}, Schritt ${stepIndex} von ${totalSteps}. Drücke „Fortsetzen“, um bei ${fmt(pendingSeek)} weiterzuhören.`;
+      audioStatus.textContent=`Stand wiederhergestellt: Vers ${key(currentPlayingVerse)}, Schritt ${stepIndex} von ${totalSteps}. Drücke Play, um bei ${fmt(pendingSeek)} weiterzuhören.`;
       updateMediaSession();
     }
   }catch(e){}
