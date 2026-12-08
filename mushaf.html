@@ -65,7 +65,7 @@ body.dark .small, body.dark .pageinfo, body.dark .progress-label { color:#9fb0a6
 </style>
 </head>
 <body>
-<header><h1>القرآن الكريم</h1><p>Mein Quran · Madani Mushaf · Werbefreie Demo</p><div class="ver" id="ver">v1 · 08.12.2026</div></header>
+<header><h1>القرآن الكريم</h1><p>Mein Quran · Madani Mushaf · Werbefreie Demo</p><div class="ver" id="ver">v2 · 08.12.2026</div></header>
 <main>
 <section class="panel toolbar">
 <div><strong>Madani Mushaf</strong><div class="small">604 Seiten · 15 Zeilen · wie gedruckt</div></div>
@@ -147,8 +147,19 @@ let curPage=1,renderToken=0;
 let learningStart=1,learningEnd=1,currentNewVerse=1,learningPhase="idle";
 let playbackFrom=1,playbackTo=1,currentPlayingVerse=1,stepIndex=0,totalSteps=1,rounds=0,paused=false;
 let pendingSeek=null,lastSave=0,switching=false,lastT=0;
+let groupTrack=null,groupToken=0,roundsBase=0,groupFailed=false;
+const decCache=new Map();
 const pageCache=new Map(),fontCache=new Map();
 
+function inVerseTime(){
+  const gt=groupTrack;
+  const raw=pendingSeek!==null?pendingSeek:(player.currentTime||0);
+  if(!gt)return raw;
+  const i=currentPlayingVerse-gt.from;
+  if(i<0||i>=gt.offs.length)return 0;
+  const v=(raw%gt.cycleDur)-gt.offs[i];
+  return (v>0&&v<gt.durs[i])?v:0;
+}
 function saveState(){
   try{
     localStorage.setItem("mushafState",JSON.stringify({
@@ -156,7 +167,7 @@ function saveState(){
       reciter:document.getElementById("reciter").value,speed:document.getElementById("speed").value,
       lp:learningPhase,ls:learningStart,le:learningEnd,cn:currentNewVerse,pf:playbackFrom,pt:playbackTo,
       cv:currentPlayingVerse,si:stepIndex,ts:totalSteps,ro:rounds,
-      t:pendingSeek!==null?pendingSeek:(player.currentTime||0)
+      t:inVerseTime()
     }));
   }catch(e){}
 }
@@ -330,10 +341,28 @@ function onVerseEnd(){
   playVerse(playbackFrom);
 }
 player.addEventListener("timeupdate",()=>{
-  const d=player.duration,t=player.currentTime;
-  document.getElementById("verseBar").style.width=(d?t/d*100:0)+"%";
-  document.getElementById("timeLabel").textContent=fmt(t)+" / "+fmt(d);
-  if(learningPhase!=="idle"&&!paused&&!switching&&isFinite(d)&&d>0&&lastT>d-1.2&&t<lastT-0.6&&t<1.0){lastT=t;onVerseEnd();return;}
+  const d=player.duration,t=player.currentTime,gt=groupTrack;
+  if(gt&&!switching){
+    if(isFinite(d)&&d>0&&lastT>d-1.2&&t<lastT-0.6&&t<1.0)roundsBase+=gt.reps;
+    const cyc=t%gt.cycleDur;
+    let i=gt.offs.length-1;
+    while(i>0&&cyc<gt.offs[i])i--;
+    const g=gt.from+i;
+    if(g!==currentPlayingVerse){
+      currentPlayingVerse=g;
+      document.getElementById("verseLabel").textContent=`Vers ${key(g)} (${g-playbackFrom+1} von ${playbackTo-playbackFrom+1})`;
+      followVerse(g);updateMediaSession();
+    }
+    const r=roundsBase+Math.floor(t/gt.cycleDur);
+    if(r!==rounds){rounds=r;updateStepUI();}
+    const seg=Math.max(0,cyc-gt.offs[i]);
+    document.getElementById("verseBar").style.width=Math.min(100,seg/gt.durs[i]*100)+"%";
+    document.getElementById("timeLabel").textContent=fmt(seg)+" / "+fmt(gt.durs[i]);
+  }else{
+    document.getElementById("verseBar").style.width=(d?t/d*100:0)+"%";
+    document.getElementById("timeLabel").textContent=fmt(t)+" / "+fmt(d);
+    if(learningPhase!=="idle"&&!paused&&!switching&&isFinite(d)&&d>0&&lastT>d-1.2&&t<lastT-0.6&&t<1.0){lastT=t;onVerseEnd();return;}
+  }
   lastT=t;
   const now=Date.now();
   if(now-lastSave>1000){
@@ -379,7 +408,95 @@ function updateMediaSession(){
     navigator.mediaSession.playbackState=learningPhase==="idle"?"none":(paused?"paused":"playing");
   }catch(e){}
 }
+function clearGroup(){
+  if(groupTrack&&groupTrack.url){try{URL.revokeObjectURL(groupTrack.url);}catch(e){}}
+  groupTrack=null;
+}
+async function getBuf(g){
+  const k=audioUrl(g);
+  if(decCache.has(k))return decCache.get(k);
+  const r=await fetch(k);
+  if(!r.ok)throw new Error("HTTP "+r.status);
+  const ab=await r.arrayBuffer();
+  const AC=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+  const ctx=new AC(1,1,44100);
+  const b=await new Promise((res,rej)=>{const p=ctx.decodeAudioData(ab,res,rej);if(p&&p.catch)p.catch(rej);});
+  if(decCache.size>40)decCache.clear();
+  decCache.set(k,b);
+  return b;
+}
+function wavBlob(pcm,sr){
+  const n=pcm.length,buf=new ArrayBuffer(44+n*2),v=new DataView(buf);
+  const w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i));};
+  w(0,"RIFF");v.setUint32(4,36+n*2,true);w(8,"WAVE");w(12,"fmt ");
+  v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);
+  w(36,"data");v.setUint32(40,n*2,true);
+  new Int16Array(buf,44).set(pcm);
+  return new Blob([buf],{type:"audio/wav"});
+}
+async function buildGroup(from,to,key2){
+  const bufs=[];
+  for(let g=from;g<=to;g++)bufs.push(await getBuf(g));
+  const sr=44100;
+  const cycleLen=bufs.reduce((a,b)=>a+b.length,0);
+  const reps=Math.max(1,Math.ceil(60*sr/cycleLen));
+  const pcm=new Int16Array(cycleLen*reps);
+  const offs=[],durs=[];
+  let pos=0;
+  for(let r=0;r<reps;r++){
+    for(let i=0;i<bufs.length;i++){
+      const b=bufs[i],n=b.numberOfChannels,len=b.length;
+      if(r===0){offs.push(pos/sr);durs.push(len/sr);}
+      const chs=[];
+      for(let c=0;c<n;c++)chs.push(b.getChannelData(c));
+      for(let j=0;j<len;j++){
+        let s=0;
+        for(let c=0;c<n;c++)s+=chs[c][j];
+        s/=n;
+        s=Math.max(-1,Math.min(1,s));
+        pcm[pos++]=s<0?s*32768:s*32767;
+      }
+    }
+  }
+  const url=URL.createObjectURL(wavBlob(pcm,sr));
+  return {key:key2,from:from,to:to,url:url,offs:offs,durs:durs,cycleDur:cycleLen/sr,reps:reps};
+}
+async function playGroup(from,to,startVerse,startIn,message){
+  const my=++groupToken;
+  switching=true;lastT=0;
+  try{player.pause();}catch(e){}
+  const key2=from+"-"+to+"-"+document.getElementById("reciter").value;
+  let tr=(groupTrack&&groupTrack.key===key2)?groupTrack:null;
+  if(!tr){
+    audioStatus.textContent="Lade Gruppe …";
+    try{tr=await buildGroup(from,to,key2);}
+    catch(e){
+      if(my!==groupToken)return;
+      groupFailed=true;clearGroup();
+      audioStatus.textContent="Gruppe konnte nicht zusammengefügt werden – es wird Vers für Vers abgespielt (die Anzeige auf dem Sperrbildschirm kann verschwinden).";
+      playVerse(startVerse);
+      return;
+    }
+    if(my!==groupToken){try{URL.revokeObjectURL(tr.url);}catch(e){}return;}
+    clearGroup();
+  }
+  groupTrack=tr;roundsBase=0;rounds=0;updateStepUI();
+  currentPlayingVerse=startVerse;
+  document.getElementById("verseLabel").textContent=`Vers ${key(startVerse)} (${startVerse-playbackFrom+1} von ${playbackTo-playbackFrom+1})`;
+  const off=tr.offs[startVerse-from]+(startIn||0);
+  pendingSeek=off>0.05?off:null;
+  player.src=tr.url;
+  player.loop=true;
+  player.playbackRate=Number(document.getElementById("speed").value);
+  audioStatus.textContent=message;
+  markPlaying(playbackFrom,playbackTo);
+  followVerse(startVerse);
+  updateMediaSession();
+  player.play().then(()=>{switching=false;}).catch(e=>{switching=false;if(!(e&&e.name==="AbortError"))audioStatus.textContent="Audio konnte nicht geladen werden. Bitte Internetverbindung prüfen.";});
+}
 function playVerse(g){
+  groupToken++;clearGroup();
   pendingSeek=null;lastT=0;switching=true;
   currentPlayingVerse=g;
   document.getElementById("verseLabel").textContent=`Vers ${key(g)} (${g-playbackFrom+1} von ${playbackTo-playbackFrom+1})`;
@@ -393,9 +510,10 @@ function playVerse(g){
   player.play().then(()=>{switching=false;}).catch(e=>{switching=false;if(!(e&&e.name==="AbortError"))audioStatus.textContent="Audio konnte nicht geladen werden. Bitte Internetverbindung prüfen.";});
 }
 function playLearningRange(from,to,message){
-  playbackFrom=from;playbackTo=to;rounds=0;
+  playbackFrom=from;playbackTo=to;rounds=0;groupFailed=false;
   audioStatus.textContent=message;
-  updateStepUI();setPaused(false);playVerse(from);
+  updateStepUI();setPaused(false);
+  if(from===to)playVerse(from);else playGroup(from,to,from,0,message);
 }
 function startNewVerseLoop(){learningPhase="newVerse";playLearningRange(currentNewVerse,currentNewVerse,`Neuer Vers: ${key(currentNewVerse)} wird allein wiederholt. Wenn du ihn kannst, drücke „Weiter“.`);}
 function startGroupLoop(){learningPhase="groupReview";playLearningRange(learningStart,currentNewVerse,`Gruppe wiederholen: ${key(learningStart)} – ${key(currentNewVerse)}. Wenn die Verbindung sitzt, drücke „Weiter“.`);}
@@ -411,7 +529,9 @@ function goNext(){
 }
 function restartStep(){
   if(learningPhase==="idle")return;
-  rounds=0;updateStepUI();setPaused(false);playVerse(playbackFrom);
+  rounds=0;updateStepUI();setPaused(false);
+  if(playbackFrom===playbackTo||groupFailed)playVerse(playbackFrom);
+  else playGroup(playbackFrom,playbackTo,playbackFrom,0,`Schritt neu gestartet: ${key(playbackFrom)} – ${key(playbackTo)}.`);
 }
 function togglePause(){
   if(learningPhase==="idle")return;
@@ -419,6 +539,13 @@ function togglePause(){
     player.pause();setPaused(true);
     audioStatus.textContent="Pausiert – die Position bleibt erhalten. Drücke „Fortsetzen“.";
   }else{
+    if(playbackFrom!==playbackTo&&!groupTrack&&!groupFailed){
+      const inV=pendingSeek!==null?pendingSeek:(player.currentTime||0);
+      pendingSeek=null;
+      setPaused(false);
+      playGroup(playbackFrom,playbackTo,currentPlayingVerse,inV,`Weiter bei Vers ${key(currentPlayingVerse)}.`);
+      return;
+    }
     setPaused(false);
     player.play().catch(()=>{audioStatus.textContent="Audio konnte nicht geladen werden. Bitte Internetverbindung prüfen.";});
     audioStatus.textContent=`Weiter bei Vers ${key(currentPlayingVerse)}.`;
@@ -436,7 +563,9 @@ startBtn.addEventListener("click",()=>{
 pauseBtn.addEventListener("click",togglePause);
 nextBtn.addEventListener("click",goNext);
 finishBtn.addEventListener("click",()=>{
+  groupToken++;
   player.pause();player.currentTime=0;pendingSeek=null;
+  clearGroup();
   learningPhase="idle";setPaused(false);
   startBtn.disabled=false;pauseBtn.disabled=true;nextBtn.disabled=true;finishBtn.disabled=true;
   audioStatus.textContent="Lernsession beendet.";
