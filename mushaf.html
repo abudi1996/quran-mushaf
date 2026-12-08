@@ -110,7 +110,7 @@ body.dark .small, body.dark .pageinfo, body.dark .progress-label { color:#9fb0a6
 <button id="finishLearning" disabled>■ Fertig</button>
 </div>
 <audio id="quranAudio" preload="none"></audio>
-<p class="small">Ablauf: Neuer Vers wiederholt sich allein. Nach „Weiter“ wiederholt sich der neue Vers mit allen vorherigen Versen. Am Ende läuft die komplette Gruppe in einer Endlosschleife. Tastatur-/Kopfhörertasten: Play/Pause = Pause/Fortsetzen, Nächster Titel = Weiter, Vorheriger Titel = Schritt neu starten. Der Stand (Seite, Auswahl, Lernschritt, Audioposition) wird automatisch gespeichert und nach dem Neustart wiederhergestellt; die Wiedergabe startet dann nach Tipp auf „Fortsetzen“.</p>
+<p class="small">Ablauf: Neuer Vers wiederholt sich allein. Nach „Weiter“ wiederholt sich der neue Vers mit allen vorherigen Versen. Am Ende läuft die komplette Gruppe in einer Endlosschleife. Tastatur-/Kopfhörertasten: Play/Pause = Pause/Fortsetzen, Nächster Titel = Weiter, Vorheriger Titel = Schritt neu starten, Vor-/Zurückspulen = ±5 Sekunden, Stop = Session beenden. Der Stand (Seite, Auswahl, Lernschritt, Audioposition) wird automatisch gespeichert und nach dem Neustart wiederhergestellt; die Wiedergabe startet dann nach Tipp auf „Fortsetzen“.</p>
 </section>
 
 <section class="panel"><strong>Quellen und Hinweise</strong><p class="small">Seitenlayout: Madani Mushaf (King Fahd Complex), Seitendaten aus dem Projekt zonetecde/mushaf-layout, Schriften (QCF) von Quran Foundation / KFGQPC. Audio: EveryAyah.com, Saad Al-Ghamdi und Mishary Al-Afasy. Vor einer öffentlichen Veröffentlichung müssen die Nutzungsrechte von Schriften und Audio geprüft werden.</p></section>
@@ -324,14 +324,42 @@ player.addEventListener("timeupdate",()=>{
   const d=player.duration,t=player.currentTime;
   document.getElementById("verseBar").style.width=(d?t/d*100:0)+"%";
   document.getElementById("timeLabel").textContent=fmt(t)+" / "+fmt(d);
-  const now=Date.now();if(now-lastSave>1000){lastSave=now;saveState();}
+  const now=Date.now();
+  if(now-lastSave>1000){
+    lastSave=now;saveState();
+    if("mediaSession" in navigator&&navigator.mediaSession.setPositionState&&isFinite(d)&&d>0){
+      try{navigator.mediaSession.setPositionState({duration:d,playbackRate:player.playbackRate||1,position:Math.min(t,d)});}catch(e){}
+    }
+  }
 });
 player.addEventListener("loadedmetadata",()=>{
   if(pendingSeek!==null){const t=pendingSeek;pendingSeek=null;try{player.currentTime=Math.min(t,Math.max(0,(player.duration||t)-0.2));}catch(e){}}
 });
 function setPaused(p){paused=p;pauseBtn.textContent=p?"▶ Fortsetzen":"⏸ Pause";}
+function registerMediaHandlers(){
+  if(!("mediaSession" in navigator))return;
+  const ms=navigator.mediaSession;
+  const set=(a,f)=>{try{ms.setActionHandler(a,f);}catch(e){}};
+  set("play",mediaPlay);
+  set("pause",mediaPause);
+  set("nexttrack",()=>{if(learningPhase!=="idle"&&!nextBtn.disabled)goNext();});
+  set("previoustrack",()=>restartStep());
+  set("stop",()=>{if(!finishBtn.disabled)finishBtn.click();});
+  set("seekbackward",d=>{try{player.currentTime=Math.max(0,player.currentTime-((d&&d.seekOffset)||5));}catch(e){}});
+  set("seekforward",d=>{try{player.currentTime=Math.min(player.duration||1e9,player.currentTime+((d&&d.seekOffset)||5));}catch(e){}});
+}
+function mediaPlay(){
+  if(learningPhase==="idle")return;
+  if(paused)togglePause();
+  else if(player.paused)player.play().catch(()=>{});
+}
+function mediaPause(){
+  if(learningPhase==="idle")return;
+  if(!paused)togglePause();
+}
 function updateMediaSession(){
   saveState();
+  registerMediaHandlers();
   if(!("mediaSession" in navigator))return;
   const label=learningPhase==="idle"?"Bereit":`Vers ${key(currentPlayingVerse)} · Schritt ${stepIndex}/${totalSteps}`;
   const rs=document.getElementById("reciter");
@@ -407,8 +435,10 @@ player.addEventListener("pause",()=>{
 });
 player.addEventListener("play",()=>{
   if(learningPhase==="idle")return;
-  if(paused){setPaused(false);audioStatus.textContent=`Weiter bei Vers ${key(currentPlayingVerse)}.`;updateMediaSession();}
+  if(paused){setPaused(false);audioStatus.textContent=`Weiter bei Vers ${key(currentPlayingVerse)}.`;}
+  updateMediaSession();
 });
+player.addEventListener("playing",()=>{if(learningPhase!=="idle")updateMediaSession();});
 player.addEventListener("ended",()=>{
   if(learningPhase==="idle"||paused)return;
   if(currentPlayingVerse<playbackTo){playVerse(currentPlayingVerse+1);return;}
@@ -416,15 +446,9 @@ player.addEventListener("ended",()=>{
 });
 player.addEventListener("error",()=>{if(learningPhase!=="idle")audioStatus.textContent="Audio konnte nicht geladen werden. Bitte Internetverbindung prüfen.";});
 document.getElementById("speed").addEventListener("change",e=>{player.playbackRate=Number(e.target.value);saveState();});
-document.getElementById("reciter").addEventListener("change",saveState);
-if("mediaSession" in navigator){
-  const set=(a,f)=>{try{navigator.mediaSession.setActionHandler(a,f);}catch(e){}};
-  set("play",()=>{if(paused)togglePause();});
-  set("pause",()=>{if(!paused)togglePause();});
-  set("nexttrack",()=>{if(!nextBtn.disabled)goNext();});
-  set("previoustrack",()=>restartStep());
-  set("stop",()=>{if(!finishBtn.disabled)finishBtn.click();});
-}
+document.getElementById("reciter").addEventListener("change",()=>{saveState();updateMediaSession();});
+registerMediaHandlers();
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)registerMediaHandlers();});
 window.addEventListener("resize",()=>{if(box.querySelector(".mline.txt"))fitPage(curPage);});
 window.addEventListener("pagehide",saveState);
 window.addEventListener("beforeunload",saveState);
@@ -444,9 +468,10 @@ if(saved){
       stepIndex=saved.si;totalSteps=saved.ts;rounds=saved.ro||0;
       startBtn.disabled=true;pauseBtn.disabled=false;finishBtn.disabled=false;
       nextBtn.disabled=(learningStart===learningEnd)||(learningPhase==="groupReview"&&currentNewVerse>=learningEnd);
+      pendingSeek=Number(saved.t)||0;
+      player.preload="auto";
       player.src=audioUrl(currentPlayingVerse);
       player.playbackRate=Number(document.getElementById("speed").value);
-      pendingSeek=Number(saved.t)||0;
       setPaused(true);
       updateStepUI();
       document.getElementById("verseLabel").textContent=`Vers ${key(currentPlayingVerse)} (${currentPlayingVerse-playbackFrom+1} von ${playbackTo-playbackFrom+1})`;
