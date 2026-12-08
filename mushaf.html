@@ -65,7 +65,7 @@ body.dark .small, body.dark .pageinfo, body.dark .progress-label { color:#9fb0a6
 </style>
 </head>
 <body>
-<header><h1>القرآن الكريم</h1><p>Mein Quran · Madani Mushaf · Werbefreie Demo</p><div class="ver" id="ver">v2 · 08.12.2026</div></header>
+<header><h1>القرآن الكريم</h1><p>Mein Quran · Madani Mushaf · Werbefreie Demo</p><div class="ver" id="ver">v3 · 08.12.2026</div></header>
 <main>
 <section class="panel toolbar">
 <div><strong>Madani Mushaf</strong><div class="small">604 Seiten · 15 Zeilen · wie gedruckt</div></div>
@@ -440,7 +440,7 @@ async function buildGroup(from,to,key2){
   for(let g=from;g<=to;g++)bufs.push(await getBuf(g));
   const sr=44100;
   const cycleLen=bufs.reduce((a,b)=>a+b.length,0);
-  const reps=Math.max(1,Math.ceil(60*sr/cycleLen));
+  const reps=1;
   const pcm=new Int16Array(cycleLen*reps);
   const offs=[],durs=[];
   let pos=0;
