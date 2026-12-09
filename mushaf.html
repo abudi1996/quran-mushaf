@@ -12,11 +12,13 @@ header h1 { margin:0; font-family:Georgia,serif; font-weight:normal; }
 header p { margin:5px 0 0; font-size:13px; }
 .ver { margin-top:6px; font-size:10px; opacity:.65; letter-spacing:.5px; }
 .playerbar { position:sticky; top:0; z-index:20; background:rgba(244,241,232,.96); border-bottom:1px solid #e5ddca; padding:10px 12px 8px; text-align:center; }
-.prow { display:flex; justify-content:center; align-items:center; gap:26px; }
+.prow { display:flex; justify-content:center; align-items:center; gap:18px; }
 .pbtn { width:48px; height:48px; border-radius:50%; padding:0; display:flex; align-items:center; justify-content:center; }
 .pbtn.big { width:66px; height:66px; }
+.pbtn.sm { width:38px; height:38px; }
 .pbtn svg { width:24px; height:24px; }
 .pbtn.big svg { width:32px; height:32px; }
+.pbtn.sm svg { width:18px; height:18px; }
 .pstat { font-size:12px; color:#556; margin-top:6px; max-height:2.8em; overflow:hidden; }
 main { max-width:850px; margin:18px auto; padding:0 12px; }
 .panel { background:#fffdf7; border:1px solid #e5ddca; border-radius:13px; padding:16px; margin-bottom:15px; }
@@ -74,12 +76,14 @@ body.dark .small, body.dark .pageinfo, body.dark .progress-label { color:#9fb0a6
 </style>
 </head>
 <body>
-<header><h1>القرآن الكريم</h1><p>Mein Quran · Madani Mushaf · Werbefreie Demo</p><div class="ver" id="ver">v4 · 08.12.2026</div></header>
+<header><h1>القرآن الكريم</h1><p>Mein Quran · Madani Mushaf · Werbefreie Demo</p><div class="ver" id="ver">v5 · 09.12.2026</div></header>
 <div class="playerbar" id="playerbar">
 <div class="prow">
+<button class="pbtn sm" id="clearSel" aria-label="Auswahl löschen" title="Auswahl löschen"></button>
 <button class="pbtn" id="prevStep" disabled aria-label="Einen Schritt zurück"></button>
 <button class="pbtn big primary" id="playBtn" aria-label="Play"></button>
 <button class="pbtn" id="nextStep" disabled aria-label="Weiter"></button>
+<button class="pbtn sm" id="finishLearning" disabled aria-label="Stopp" title="Session beenden"></button>
 </div>
 <div class="pstat" id="pstat"></div>
 </div>
@@ -104,7 +108,6 @@ body.dark .small, body.dark .pageinfo, body.dark .progress-label { color:#9fb0a6
 <section class="panel">
 <h2>Auswahl</h2>
 <div class="status" id="status">Noch nichts ausgewählt. Tippe einen Vers an.</div>
-<div class="audio-buttons"><button id="clearSel">Auswahl löschen</button></div>
 </section>
 
 <section class="panel">
@@ -121,11 +124,8 @@ body.dark .small, body.dark .pageinfo, body.dark .progress-label { color:#9fb0a6
 <div class="progress-label"><span id="verseLabel">Aktueller Vers</span><span id="timeLabel">0:00 / 0:00</span></div>
 <div class="bar"><div id="verseBar"></div></div>
 </div>
-<div class="audio-buttons">
-<button id="finishLearning" disabled>■ Fertig</button>
-</div>
 <audio id="quranAudio" preload="none"></audio>
-<p class="small">Ablauf: Neuer Vers wiederholt sich allein. Mit „Weiter“ (rechts vom Play-Button) wiederholt sich der neue Vers mit allen vorherigen Versen. Mit „Zurück“ (links) gehst du einen Schritt zurück. Am Ende läuft die komplette Gruppe in einer Endlosschleife. Kopfhörertasten und Sperrbildschirm: Play/Pause = Pause/Fortsetzen, Nächster Titel = Weiter, Vorheriger Titel = einen Schritt zurück, Stop = Session beenden. Der Stand (Seite, Auswahl, Lernschritt, Audioposition) wird automatisch gespeichert und nach dem Neustart wiederhergestellt; die Wiedergabe startet dann nach Tipp auf Play.</p>
+<p class="small">Ablauf: Neuer Vers wiederholt sich allein. Mit „Weiter“ (rechts vom Play-Button) wiederholt sich der neue Vers mit allen vorherigen Versen. Mit „Zurück“ (links) gehst du einen Schritt zurück. Mit dem Stopp-Button ganz rechts beendest du die Session, mit dem Papierkorb ganz links löschst du die Auswahl (nur wenn keine Session läuft). Am Ende läuft die komplette Gruppe in einer Endlosschleife. Kopfhörertasten und Sperrbildschirm: Play/Pause = Pause/Fortsetzen, Nächster Titel = Weiter, Vorheriger Titel = einen Schritt zurück, Stop = Session beenden. Der Stand (Seite, Auswahl, Lernschritt, Audioposition) wird automatisch gespeichert und nach dem Neustart wiederhergestellt; die Wiedergabe startet dann nach Tipp auf Play.</p>
 </section>
 
 <section class="panel"><strong>Quellen und Hinweise</strong><p class="small">Seitenlayout: Madani Mushaf (King Fahd Complex), Seitendaten aus dem Projekt zonetecde/mushaf-layout, Schriften (QCF) von Quran Foundation / KFGQPC. Audio: EveryAyah.com, Saad Al-Ghamdi und Mishary Al-Afasy. Vor einer öffentlichen Veröffentlichung müssen die Nutzungsrechte von Schriften und Audio geprüft werden.</p></section>
@@ -151,12 +151,15 @@ const ICON_PLAY='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11
 const ICON_PAUSE='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z" fill="currentColor"/></svg>';
 const ICON_PREV='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h2v12H6zM9.5 12l8.5 6V6z" fill="currentColor"/></svg>';
 const ICON_NEXT='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z" fill="currentColor"/></svg>';
+const ICON_STOP='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h12v12H6z" fill="currentColor"/></svg>';
+const ICON_CLEAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l1 2h4v2H4V5h4zM6 9h12l-1 11H7z" fill="currentColor"/></svg>';
 
 const player=document.getElementById("quranAudio");
 const playBtn=document.getElementById("playBtn");
 const prevBtn=document.getElementById("prevStep");
 const nextBtn=document.getElementById("nextStep");
 const finishBtn=document.getElementById("finishLearning");
+const clearBtn=document.getElementById("clearSel");
 const audioStatus=document.getElementById("audioStatus");
 const box=document.getElementById("verses");
 player.loop=true;
@@ -174,6 +177,7 @@ function updatePlayBtn(){
   const running=learningPhase!=="idle"&&!paused;
   playBtn.innerHTML=running?ICON_PAUSE:ICON_PLAY;
   playBtn.setAttribute("aria-label",running?"Pause":"Play");
+  clearBtn.disabled=(learningPhase!=="idle");
 }
 function inVerseTime(){
   const gt=groupTrack;
@@ -225,13 +229,13 @@ function markPlaying(from,to){box.querySelectorAll(".w").forEach(el=>el.classLis
 
 box.addEventListener("click",e=>{
   const el=e.target.closest(".w");if(!el)return;
-  if(learningPhase!=="idle"){audioStatus.textContent="Beende erst die Lernsession („Fertig“), um eine neue Auswahl zu treffen.";return;}
+  if(learningPhase!=="idle"){audioStatus.textContent="Beende erst die Lernsession (Stopp-Button), um eine neue Auswahl zu treffen.";return;}
   const g=el._g;
   if(!pendingTap){selStart=g;selEnd=g;pendingTap=true;}
   else{selEnd=g;pendingTap=false;}
   applySelection();
 });
-document.getElementById("clearSel").addEventListener("click",()=>{if(learningPhase!=="idle")return;selStart=null;selEnd=null;pendingTap=false;applySelection();});
+clearBtn.addEventListener("click",()=>{if(learningPhase!=="idle")return;selStart=null;selEnd=null;pendingTap=false;applySelection();});
 
 function fitPage(p){
   const lines=[...box.querySelectorAll(".mline.txt")];if(!lines.length)return;
@@ -628,6 +632,8 @@ document.getElementById("speed").addEventListener("change",e=>{player.playbackRa
 document.getElementById("reciter").addEventListener("change",()=>{saveState();updateMediaSession();});
 prevBtn.innerHTML=ICON_PREV;
 nextBtn.innerHTML=ICON_NEXT;
+finishBtn.innerHTML=ICON_STOP;
+clearBtn.innerHTML=ICON_CLEAR;
 updatePlayBtn();
 new MutationObserver(()=>{document.getElementById("pstat").textContent=audioStatus.textContent;}).observe(audioStatus,{childList:true,characterData:true,subtree:true});
 document.getElementById("pstat").textContent=audioStatus.textContent;
