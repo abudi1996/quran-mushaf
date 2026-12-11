@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#205b43">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23205b43'/%3E%3Crect x='5' y='5' width='54' height='54' rx='10' fill='none' stroke='%23b8923f' stroke-width='2.5'/%3E%3Cpath d='M32 22c-5-3-11-4-17-3v26c6-1 12 0 17 3 5-3 11-4 17-3V19c-6-1-12 0-17 3z' fill='%23fdf9ea'/%3E%3Cpath d='M32 22v26' stroke='%23205b43' stroke-width='2'/%3E%3Ccircle cx='32' cy='13' r='2.5' fill='%23b8923f'/%3E%3C/svg%3E">
 <title>Quran – Mein Mushaf</title>
 <style>
 * { box-sizing: border-box; }
@@ -76,7 +78,7 @@ body.dark .small, body.dark .pageinfo, body.dark .progress-label { color:#9fb0a6
 </style>
 </head>
 <body>
-<header><h1>القرآن الكريم</h1><p>Mein Quran · Madani Mushaf · Werbefreie Demo</p><div class="ver" id="ver">v5 · 09.12.2026</div></header>
+<header><h1>القرآن الكريم</h1><p>Mein Quran · Madani Mushaf · Werbefreie Demo</p><div class="ver" id="ver">v7 · 11.12.2026</div></header>
 <div class="playerbar" id="playerbar">
 <div class="prow">
 <button class="pbtn sm" id="clearSel" aria-label="Auswahl löschen" title="Auswahl löschen"></button>
@@ -102,7 +104,7 @@ body.dark .small, body.dark .pageinfo, body.dark .progress-label { color:#9fb0a6
 <div class="page" id="verses"><div class="loading">Lade Seite …</div></div>
 <div class="pf"><span class="pnum" id="pnum"></span></div>
 <div class="pageinfo" id="pageInfo"></div>
-<p class="small" style="text-align:center">Ersten Vers antippen = Start. Zweiten Vers antippen = Ende (auch auf einer anderen Seite). Wischen = Seite wechseln.</p>
+<p class="small" style="text-align:center">Ersten Vers antippen = Start. Zweiten Vers antippen = Ende (auch auf einer anderen Seite). Nur den Start antippen und Play drücken = bis Seitenende oder Sure-Ende. Ganz ohne Auswahl Play drücken = ganze aktuelle Seite. Wischen = Seite wechseln.</p>
 </section>
 
 <section class="panel">
@@ -117,7 +119,7 @@ body.dark .small, body.dark .pageinfo, body.dark .progress-label { color:#9fb0a6
 <div class="controls" style="margin-top:15px">
 <div><label for="speed">Geschwindigkeit</label><select id="speed"><option value="0.75">0,75x</option><option value="1" selected>Normal</option><option value="1.25">1,25x</option></select></div>
 </div>
-<p id="audioStatus" class="status">Wähle einen Versbereich und drücke Play oben.</p>
+<p id="audioStatus" class="status">Drücke Play oben: ohne Auswahl lernst du die aktuelle Seite, mit einem angetippten Startvers ab diesem Vers.</p>
 <div class="progress-wrap">
 <div class="progress-label"><span id="stepLabel">Schritt – von –</span><span id="roundLabel"></span></div>
 <div class="bar step"><div id="stepBar"></div></div>
@@ -125,7 +127,7 @@ body.dark .small, body.dark .pageinfo, body.dark .progress-label { color:#9fb0a6
 <div class="bar"><div id="verseBar"></div></div>
 </div>
 <audio id="quranAudio" preload="none"></audio>
-<p class="small">Ablauf: Neuer Vers wiederholt sich allein. Mit „Weiter“ (rechts vom Play-Button) wiederholt sich der neue Vers mit allen vorherigen Versen. Mit „Zurück“ (links) gehst du einen Schritt zurück. Mit dem Stopp-Button ganz rechts beendest du die Session, mit dem Papierkorb ganz links löschst du die Auswahl (nur wenn keine Session läuft). Am Ende läuft die komplette Gruppe in einer Endlosschleife. Kopfhörertasten und Sperrbildschirm: Play/Pause = Pause/Fortsetzen, Nächster Titel = Weiter, Vorheriger Titel = einen Schritt zurück, Stop = Session beenden. Der Stand (Seite, Auswahl, Lernschritt, Audioposition) wird automatisch gespeichert und nach dem Neustart wiederhergestellt; die Wiedergabe startet dann nach Tipp auf Play.</p>
+<p class="small">Ablauf: Neuer Vers wiederholt sich allein. Mit „Weiter“ (rechts vom Play-Button) wiederholt sich der neue Vers mit allen vorherigen Versen. Mit „Zurück“ (links) gehst du einen Schritt zurück. Mit dem Stopp-Button ganz rechts beendest du die Session, mit dem Papierkorb ganz links löschst du die Auswahl (nur wenn keine Session läuft). Ohne Auswahl startet Play ab dem ersten Vers der aktuellen Seite, mit nur einem angetippten Startvers ab diesem Vers – jeweils bis zum Seitenende oder zum Ende der Sure, je nachdem, was zuerst kommt. Am Ende läuft die komplette Gruppe in einer Endlosschleife. Kopfhörertasten und Sperrbildschirm: Play/Pause = Pause/Fortsetzen, Nächster Titel = Weiter, Vorheriger Titel = einen Schritt zurück, Stop = Session beenden. Der Stand (Seite, Auswahl, Lernschritt, Audioposition) wird automatisch gespeichert und nach dem Neustart wiederhergestellt; die Wiedergabe startet dann nach Tipp auf Play.</p>
 </section>
 
 <section class="panel"><strong>Quellen und Hinweise</strong><p class="small">Seitenlayout: Madani Mushaf (King Fahd Complex), Seitendaten aus dem Projekt zonetecde/mushaf-layout, Schriften (QCF) von Quran Foundation / KFGQPC. Audio: EveryAyah.com, Saad Al-Ghamdi und Mishary Al-Afasy. Vor einer öffentlichen Veröffentlichung müssen die Nutzungsrechte von Schriften und Audio geprüft werden.</p></section>
@@ -221,7 +223,7 @@ function applySelection(){
   box.querySelectorAll(".w").forEach(el=>el.classList.toggle("selected",el._g>=a&&el._g<=b));
   const st=document.getElementById("status");
   if(selStart===null){st.textContent="Noch nichts ausgewählt. Tippe einen Vers an.";}
-  else if(pendingTap){st.textContent="Startvers "+key(selStart)+" gesetzt. Jetzt Endvers antippen (auch auf einer anderen Seite).";}
+  else if(pendingTap){st.textContent="Startvers "+key(selStart)+" gesetzt. Jetzt Endvers antippen (auch auf einer anderen Seite) – oder Play drücken, um bis zum Seitenende bzw. Sure-Ende zu lernen.";}
   else{st.textContent="Ausgewählt: "+key(a)+" – "+key(b)+" ("+(b-a+1)+" Verse)";}
   saveState();
 }
@@ -592,9 +594,28 @@ function togglePause(){
   }
   updateMediaSession();
 }
+function pageContaining(g){
+  const c=pageCache.get(curPage);
+  if(c&&c.verses.has(g))return c;
+  for(const d of pageCache.values()){if(d.verses.has(g))return d;}
+  return null;
+}
+function autoRange(){
+  if(selStart!==null&&!pendingTap)return [Math.min(selStart,selEnd),Math.max(selStart,selEnd)];
+  let start,data;
+  if(selStart!==null&&pendingTap){start=selStart;data=pageContaining(start);}
+  else{data=pageCache.get(curPage);if(data&&data.verses.size)start=Math.min(...data.verses);}
+  if(!data||start===undefined)return null;
+  const s=fromG(start).s;
+  const surahEnd=CUM[s-1]+VC[s-1];
+  const end=Math.min(Math.max(...data.verses),surahEnd);
+  return [start,Math.max(start,end)];
+}
 function startSession(){
-  if(selStart===null||pendingTap){audioStatus.textContent="Bitte zuerst Start- und Endvers im Mushaf antippen.";return;}
-  learningStart=Math.min(selStart,selEnd);learningEnd=Math.max(selStart,selEnd);currentNewVerse=learningStart;
+  const r=autoRange();
+  if(!r){audioStatus.textContent="Die Seite wird noch geladen. Bitte kurz warten und erneut Play drücken.";return;}
+  selStart=r[0];selEnd=r[1];pendingTap=false;applySelection();
+  learningStart=r[0];learningEnd=r[1];currentNewVerse=learningStart;
   const n=learningEnd-learningStart+1;
   totalSteps=2*n-1;stepIndex=1;
   finishBtn.disabled=false;nextBtn.disabled=(n===1);
