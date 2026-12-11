@@ -78,7 +78,7 @@ body.dark .small, body.dark .pageinfo, body.dark .progress-label { color:#9fb0a6
 </style>
 </head>
 <body>
-<header><h1>القرآن الكريم</h1><p>Mein Quran · Madani Mushaf · Werbefreie Demo</p><div class="ver" id="ver">v7 · 11.12.2026</div></header>
+<header><h1>القرآن الكريم</h1><p>Mein Quran · Madani Mushaf · Werbefreie Demo</p><div class="ver" id="ver">v8 · 12.12.2026</div></header>
 <div class="playerbar" id="playerbar">
 <div class="prow">
 <button class="pbtn sm" id="clearSel" aria-label="Auswahl löschen" title="Auswahl löschen"></button>
@@ -127,7 +127,7 @@ body.dark .small, body.dark .pageinfo, body.dark .progress-label { color:#9fb0a6
 <div class="bar"><div id="verseBar"></div></div>
 </div>
 <audio id="quranAudio" preload="none"></audio>
-<p class="small">Ablauf: Neuer Vers wiederholt sich allein. Mit „Weiter“ (rechts vom Play-Button) wiederholt sich der neue Vers mit allen vorherigen Versen. Mit „Zurück“ (links) gehst du einen Schritt zurück. Mit dem Stopp-Button ganz rechts beendest du die Session, mit dem Papierkorb ganz links löschst du die Auswahl (nur wenn keine Session läuft). Ohne Auswahl startet Play ab dem ersten Vers der aktuellen Seite, mit nur einem angetippten Startvers ab diesem Vers – jeweils bis zum Seitenende oder zum Ende der Sure, je nachdem, was zuerst kommt. Am Ende läuft die komplette Gruppe in einer Endlosschleife. Kopfhörertasten und Sperrbildschirm: Play/Pause = Pause/Fortsetzen, Nächster Titel = Weiter, Vorheriger Titel = einen Schritt zurück, Stop = Session beenden. Der Stand (Seite, Auswahl, Lernschritt, Audioposition) wird automatisch gespeichert und nach dem Neustart wiederhergestellt; die Wiedergabe startet dann nach Tipp auf Play.</p>
+<p class="small">Ablauf: Neuer Vers wiederholt sich allein. Mit „Weiter“ (rechts vom Play-Button) wiederholt sich der neue Vers mit allen vorherigen Versen. Im letzten Schritt bereitet „Weiter“ den nächsten Bereich vor: Die Session wird beendet, der nächste Vers ist wie ein angetippter Startvers markiert, und mit Play startet der nächste Bereich (bis Seitenende oder Sure-Ende). Mit „Zurück“ (links) gehst du einen Schritt zurück. Mit dem Stopp-Button ganz rechts beendest du die Session, mit dem Papierkorb ganz links löschst du die Auswahl (nur wenn keine Session läuft). Ohne Auswahl startet Play ab dem ersten Vers der aktuellen Seite, mit nur einem angetippten Startvers ab diesem Vers – jeweils bis zum Seitenende oder zum Ende der Sure, je nachdem, was zuerst kommt. Am Ende läuft die komplette Gruppe in einer Endlosschleife. Kopfhörertasten und Sperrbildschirm: Play/Pause = Pause/Fortsetzen, Nächster Titel = Weiter, Vorheriger Titel = einen Schritt zurück, Stop = Session beenden. Der Stand (Seite, Auswahl, Lernschritt, Audioposition) wird automatisch gespeichert und nach dem Neustart wiederhergestellt; die Wiedergabe startet dann nach Tipp auf Play.</p>
 </section>
 
 <section class="panel"><strong>Quellen und Hinweise</strong><p class="small">Seitenlayout: Madani Mushaf (King Fahd Complex), Seitendaten aus dem Projekt zonetecde/mushaf-layout, Schriften (QCF) von Quran Foundation / KFGQPC. Audio: EveryAyah.com, Saad Al-Ghamdi und Mishary Al-Afasy. Vor einer öffentlichen Veröffentlichung müssen die Nutzungsrechte von Schriften und Audio geprüft werden.</p></section>
@@ -137,6 +137,7 @@ const VC=[7,286,200,176,120,165,206,75,129,109,123,111,43,52,99,128,111,110,98,1
 const SP=[1,2,50,77,106,128,151,177,187,208,221,235,249,255,262,267,282,293,305,312,322,332,342,350,359,367,377,385,396,404,411,415,418,428,434,440,446,453,458,467,477,483,489,496,499,502,507,511,515,518,520,523,526,528,531,534,537,542,545,549,551,553,554,556,558,560,562,564,566,568,570,572,574,575,577,578,580,582,583,585,586,587,587,589,590,591,591,592,593,594,595,595,596,596,597,597,598,598,599,599,600,600,601,601,601,602,602,602,603,603,603,604,604,604];
 const NM="Al-Fatihah,Al-Baqarah,Ali 'Imran,An-Nisa,Al-Ma'idah,Al-An'am,Al-A'raf,Al-Anfal,At-Tawbah,Yunus,Hud,Yusuf,Ar-Ra'd,Ibrahim,Al-Hijr,An-Nahl,Al-Isra,Al-Kahf,Maryam,Taha,Al-Anbya,Al-Hajj,Al-Mu'minun,An-Nur,Al-Furqan,Ash-Shu'ara,An-Naml,Al-Qasas,Al-'Ankabut,Ar-Rum,Luqman,As-Sajdah,Al-Ahzab,Saba,Fatir,Ya-Sin,As-Saffat,Sad,Az-Zumar,Ghafir,Fussilat,Ash-Shuraa,Az-Zukhruf,Ad-Dukhan,Al-Jathiyah,Al-Ahqaf,Muhammad,Al-Fath,Al-Hujurat,Qaf,Adh-Dhariyat,At-Tur,An-Najm,Al-Qamar,Ar-Rahman,Al-Waqi'ah,Al-Hadid,Al-Mujadila,Al-Hashr,Al-Mumtahanah,As-Saf,Al-Jumu'ah,Al-Munafiqun,At-Taghabun,At-Talaq,At-Tahrim,Al-Mulk,Al-Qalam,Al-Haqqah,Al-Ma'arij,Nuh,Al-Jinn,Al-Muzzammil,Al-Muddaththir,Al-Qiyamah,Al-Insan,Al-Mursalat,An-Naba,An-Nazi'at,'Abasa,At-Takwir,Al-Infitar,Al-Mutaffifin,Al-Inshiqaq,Al-Buruj,At-Tariq,Al-A'la,Al-Ghashiyah,Al-Fajr,Al-Balad,Ash-Shams,Al-Layl,Ad-Duhaa,Ash-Sharh,At-Tin,Al-'Alaq,Al-Qadr,Al-Bayyinah,Az-Zalzalah,Al-'Adiyat,Al-Qari'ah,At-Takathur,Al-'Asr,Al-Humazah,Al-Fil,Quraysh,Al-Ma'un,Al-Kawthar,Al-Kafirun,An-Nasr,Al-Masad,Al-Ikhlas,Al-Falaq,An-Nas".split(",");
 const CUM=[];(function(){let s=0;VC.forEach(c=>{CUM.push(s);s+=c;});})();
+const TOTAL_VERSES=CUM[113]+VC[113];
 function gIndex(s,a){return CUM[s-1]+a;}
 function fromG(g){for(let i=113;i>=0;i--){if(CUM[i]<g)return{s:i+1,a:g-CUM[i]};}return{s:1,a:1};}
 function key(g){const k=fromG(g);return k.s+":"+k.a;}
@@ -546,17 +547,28 @@ function playLearningRange(from,to,message){
   updateStepUI();setPaused(false);
   if(from===to)playVerse(from);else playGroup(from,to,from,0,message);
 }
-function startNewVerseLoop(){learningPhase="newVerse";playLearningRange(currentNewVerse,currentNewVerse,`Neuer Vers: ${key(currentNewVerse)} wird allein wiederholt. Wenn du ihn kannst, drücke Weiter.`);}
-function startGroupLoop(){learningPhase="groupReview";playLearningRange(learningStart,currentNewVerse,`Gruppe wiederholen: ${key(learningStart)} – ${key(currentNewVerse)}. Wenn die Verbindung sitzt, drücke Weiter.`);}
+function startNewVerseLoop(){learningPhase="newVerse";playLearningRange(currentNewVerse,currentNewVerse,`Neuer Vers: ${key(currentNewVerse)} wird allein wiederholt.${learningStart===learningEnd?" Mit Weiter bereitest du den nächsten Bereich vor.":" Wenn du ihn kannst, drücke Weiter."}`);}
+function startGroupLoop(){learningPhase="groupReview";playLearningRange(learningStart,currentNewVerse,`Gruppe wiederholen: ${key(learningStart)} – ${key(currentNewVerse)}. ${currentNewVerse>=learningEnd?"Letzter Schritt – mit Weiter bereitest du den nächsten Bereich vor.":"Wenn die Verbindung sitzt, drücke Weiter."}`);}
 function goNext(){
   if(learningPhase==="newVerse"){
-    if(currentNewVerse>learningStart){stepIndex++;startGroupLoop();if(currentNewVerse===learningEnd)nextBtn.disabled=true;}
+    if(currentNewVerse>learningStart){stepIndex++;startGroupLoop();}
     else if(currentNewVerse<learningEnd){currentNewVerse++;stepIndex++;startNewVerseLoop();}
+    else{prepareNextRange();}
     return;
   }
   if(learningPhase==="groupReview"){
     if(currentNewVerse<learningEnd){currentNewVerse++;stepIndex++;startNewVerseLoop();}
+    else{prepareNextRange();}
   }
+}
+async function prepareNextRange(){
+  const nv=learningEnd+1;
+  if(nv>TOTAL_VERSES){audioStatus.textContent="Du hast das Ende des Korans erreicht.";return;}
+  finishBtn.click();
+  selStart=nv;selEnd=nv;pendingTap=true;
+  audioStatus.textContent=`Nächster Bereich vorbereitet: ab Vers ${key(nv)}. Drücke Play zum Starten.`;
+  await followVerse(nv);
+  applySelection();
 }
 function goPrev(){
   if(learningPhase==="idle")return;
@@ -618,7 +630,7 @@ function startSession(){
   learningStart=r[0];learningEnd=r[1];currentNewVerse=learningStart;
   const n=learningEnd-learningStart+1;
   totalSteps=2*n-1;stepIndex=1;
-  finishBtn.disabled=false;nextBtn.disabled=(n===1);
+  finishBtn.disabled=false;nextBtn.disabled=false;
   startNewVerseLoop();
 }
 playBtn.addEventListener("click",()=>{if(learningPhase==="idle")startSession();else togglePause();});
@@ -678,7 +690,7 @@ if(saved){
       playbackFrom=saved.pf;playbackTo=saved.pt;currentPlayingVerse=saved.cv;
       stepIndex=saved.si;totalSteps=saved.ts;rounds=saved.ro||0;
       finishBtn.disabled=false;
-      nextBtn.disabled=(learningStart===learningEnd)||(learningPhase==="groupReview"&&currentNewVerse>=learningEnd);
+      nextBtn.disabled=false;
       pendingSeek=Number(saved.t)||0;
       player.preload="auto";
       player.src=audioUrl(currentPlayingVerse);
