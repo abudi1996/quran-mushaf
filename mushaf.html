@@ -78,7 +78,7 @@ body.dark .small, body.dark .pageinfo, body.dark .progress-label { color:#9fb0a6
 </style>
 </head>
 <body>
-<header><h1>القرآن الكريم</h1><p>Mein Quran · Madani Mushaf · Werbefreie Demo</p><div class="ver" id="ver">v9 · 12.12.2026</div></header>
+<header><h1>القرآن الكريم</h1><p>Mein Quran · Madani Mushaf · Werbefreie Demo</p><div class="ver" id="ver">v10 · 12.12.2026</div></header>
 <div class="playerbar" id="playerbar">
 <div class="prow">
 <button class="pbtn sm" id="clearSel" aria-label="Auswahl löschen" title="Auswahl löschen"></button>
@@ -127,7 +127,7 @@ body.dark .small, body.dark .pageinfo, body.dark .progress-label { color:#9fb0a6
 <div class="bar"><div id="verseBar"></div></div>
 </div>
 <audio id="quranAudio" preload="none"></audio>
-<p class="small">Ablauf: Neuer Vers wiederholt sich allein. Mit „Weiter“ (rechts vom Play-Button) wiederholt sich der neue Vers mit allen vorherigen Versen. Im letzten Schritt bereitet „Weiter“ den nächsten Bereich vor: Die Session wird beendet, der nächste Vers ist wie ein angetippter Startvers markiert, und mit Play startet der nächste Bereich (bis Seitenende oder Sure-Ende). Mit „Zurück“ (links) gehst du einen Schritt zurück. Mit dem Stopp-Button ganz rechts beendest du die Session, mit dem Papierkorb ganz links löschst du die Auswahl (nur wenn keine Session läuft). Ohne Auswahl startet Play ab dem ersten Vers der aktuellen Seite, mit nur einem angetippten Startvers ab diesem Vers – jeweils bis zum Seitenende oder zum Ende der Sure, je nachdem, was zuerst kommt. Vor dem ersten Vers einer Sure (außer Al-Fatiha und At-Tawbah) erklingt die Basmala in der Stimme des gewählten Rezitators. Am Ende läuft die komplette Gruppe in einer Endlosschleife. Kopfhörertasten und Sperrbildschirm: Play/Pause = Pause/Fortsetzen, Nächster Titel = Weiter, Vorheriger Titel = einen Schritt zurück, Stop = Session beenden. Der Stand (Seite, Auswahl, Lernschritt, Audioposition) wird automatisch gespeichert und nach dem Neustart wiederhergestellt; die Wiedergabe startet dann nach Tipp auf Play.</p>
+<p class="small">Ablauf: Neuer Vers wiederholt sich allein. Mit „Weiter“ (rechts vom Play-Button) wiederholt sich der neue Vers mit allen vorherigen Versen. Im letzten Schritt bereitet „Weiter“ den nächsten Bereich vor: Die Session wird beendet, der nächste Vers ist wie ein angetippter Startvers markiert, und mit Play startet der nächste Bereich (bis Seitenende oder Sure-Ende). Mit „Zurück“ (links) gehst du einen Schritt zurück. Mit dem Stopp-Button ganz rechts beendest du die Session, mit dem Papierkorb ganz links löschst du die Auswahl (nur wenn keine Session läuft). Ohne Auswahl startet Play ab dem ersten Vers der aktuellen Seite, mit nur einem angetippten Startvers ab diesem Vers – jeweils bis zum Seitenende oder zum Ende der Sure, je nachdem, was zuerst kommt. Bei Saad Al-Ghamdi wird die durchgehende Sure-Aufnahme der Quran Foundation mit Vers-Zeitmarken abgespielt (gleichmäßige Lautstärke, natürliche Übergänge). Vor dem ersten Vers einer Sure (außer Al-Fatiha und At-Tawbah) erklingt die Basmala in der Stimme des gewählten Rezitators. Am Ende läuft die komplette Gruppe in einer Endlosschleife. Kopfhörertasten und Sperrbildschirm: Play/Pause = Pause/Fortsetzen, Nächster Titel = Weiter, Vorheriger Titel = einen Schritt zurück, Stop = Session beenden. Der Stand (Seite, Auswahl, Lernschritt, Audioposition) wird automatisch gespeichert und nach dem Neustart wiederhergestellt; die Wiedergabe startet dann nach Tipp auf Play.</p>
 </section>
 
 <section class="panel"><strong>Quellen und Hinweise</strong><p class="small">Seitenlayout: Madani Mushaf (King Fahd Complex), Seitendaten aus dem Projekt zonetecde/mushaf-layout, Schriften (QCF) von Quran Foundation / KFGQPC. Audio: EveryAyah.com, Saad Al-Ghamdi und Mishary Al-Afasy. Vor einer öffentlichen Veröffentlichung müssen die Nutzungsrechte von Schriften und Audio geprüft werden.</p></section>
@@ -174,6 +174,9 @@ let playbackFrom=1,playbackTo=1,currentPlayingVerse=1,stepIndex=0,totalSteps=1,r
 let pendingSeek=null,lastSave=0,switching=false,lastT=0;
 let groupTrack=null,groupToken=0,roundsBase=0,groupFailed=false;
 const decCache=new Map();
+let surahMode=null,restored=false;
+const QF_RECITER={"Ghamadi_40kbps":13};
+const timingCache=new Map();
 const pageCache=new Map(),fontCache=new Map();
 
 function updatePlayBtn(){
@@ -183,6 +186,11 @@ function updatePlayBtn(){
   clearBtn.disabled=(learningPhase!=="idle");
 }
 function inVerseTime(){
+  if(surahMode){
+    const raw=pendingSeek!==null?pendingSeek:(player.currentTime||0);
+    const tv=surahMode.t[currentPlayingVerse];
+    return tv?Math.max(0,raw-tv[0]):0;
+  }
   const gt=groupTrack;
   const raw=pendingSeek!==null?pendingSeek:(player.currentTime||0);
   if(!gt)return raw;
@@ -372,7 +380,43 @@ function onVerseEnd(){
   if(playbackFrom===playbackTo){saveState();return;}
   playVerse(playbackFrom);
 }
+function surahTick(){
+  const sm=surahMode;
+  if(!sm||switching||learningPhase==="idle"||paused)return false;
+  const t=player.currentTime;
+  if(t>=sm.le-0.08||player.ended){
+    player.currentTime=sm.ls;rounds++;updateStepUI();
+    if(player.paused)player.play().catch(()=>{});
+    return true;
+  }
+  return false;
+}
+setInterval(surahTick,50);
 player.addEventListener("timeupdate",()=>{
+  if(surahMode){
+    const sm=surahMode;
+    if(surahTick())return;
+    const t=player.currentTime;
+    let g=sm.from;
+    for(let v=sm.from;v<=sm.to;v++){if(t>=sm.t[v][0]-0.02)g=v;}
+    if(g!==currentPlayingVerse&&!switching){
+      currentPlayingVerse=g;
+      document.getElementById("verseLabel").textContent=`Vers ${key(g)} (${g-playbackFrom+1} von ${playbackTo-playbackFrom+1})`;
+      followVerse(g);updateMediaSession();
+    }
+    const tv=sm.t[currentPlayingVerse]||[sm.ls,sm.le],vd=tv[1]-tv[0],seg=Math.max(0,Math.min(vd,t-tv[0]));
+    document.getElementById("verseBar").style.width=(vd>0?seg/vd*100:0)+"%";
+    document.getElementById("timeLabel").textContent=fmt(seg)+" / "+fmt(vd);
+    const now=Date.now();
+    if(now-lastSave>1000){
+      lastSave=now;saveState();
+      const ld=sm.le-sm.ls;
+      if("mediaSession" in navigator&&navigator.mediaSession.setPositionState&&ld>0){
+        try{navigator.mediaSession.setPositionState({duration:ld,playbackRate:player.playbackRate||1,position:Math.max(0,Math.min(ld,t-sm.ls))});}catch(e){}
+      }
+    }
+    return;
+  }
   const d=player.duration,t=player.currentTime,gt=groupTrack;
   if(gt&&!switching){
     if(isFinite(d)&&d>0&&lastT>d-1.2&&t<lastT-0.6&&t<1.0)roundsBase+=gt.reps;
@@ -442,7 +486,7 @@ function updateMediaSession(){
 }
 function clearGroup(){
   if(groupTrack&&groupTrack.url){try{URL.revokeObjectURL(groupTrack.url);}catch(e){}}
-  groupTrack=null;
+  groupTrack=null;surahMode=null;
 }
 function needsBasm(g){const k=fromG(g);return k.a===1&&k.s!==1&&k.s!==9;}
 function basmUrl(){return `https://everyayah.com/data/${document.getElementById("reciter").value}/bismillah.mp3`;}
@@ -534,6 +578,56 @@ async function playGroup(from,to,startVerse,startIn,message){
   updateMediaSession();
   player.play().then(()=>{switching=false;}).catch(e=>{switching=false;if(!(e&&e.name==="AbortError"))audioStatus.textContent="Audio konnte nicht geladen werden. Bitte Internetverbindung prüfen.";});
 }
+async function getSurahTiming(from,to){
+  const id=QF_RECITER[document.getElementById("reciter").value];
+  const s=fromG(from).s;
+  if(!id||fromG(to).s!==s)return null;
+  const ck=id+"-"+s;
+  if(timingCache.has(ck))return timingCache.get(ck);
+  try{
+    const r=await fetch(`https://api.qurancdn.com/api/qdc/audio/reciters/${id}/audio_files?chapter=${s}&segments=true`);
+    if(!r.ok)return null;
+    const a=(await r.json()).audio_files[0];
+    if(!a||!a.audio_url||!a.verse_timings||!a.verse_timings.length)return null;
+    const t={};
+    for(const v of a.verse_timings){const [vs,va]=v.verse_key.split(":").map(Number);t[gIndex(vs,va)]=[v.timestamp_from/1000,v.timestamp_to/1000];}
+    const res={url:a.audio_url.replace(/([^:])\/\/+/g,"$1/"),t:t};
+    timingCache.set(ck,res);
+    return res;
+  }catch(e){return null;}
+}
+function playSurah(st,from,to,sv,si,message){
+  groupToken++;clearGroup();
+  surahMode={url:st.url,t:st.t,from:from,to:to,ls:st.t[from][0],le:st.t[to][1]};
+  switching=true;lastT=0;
+  currentPlayingVerse=sv;
+  document.getElementById("verseLabel").textContent=`Vers ${key(sv)} (${sv-playbackFrom+1} von ${playbackTo-playbackFrom+1})`;
+  const target=st.t[sv][0]+(si||0);
+  player.loop=false;
+  if(player.src!==st.url){
+    try{player.pause();}catch(e){}
+    pendingSeek=target;
+    player.src=st.url;
+  }else{
+    pendingSeek=null;
+    try{player.currentTime=target;}catch(e){}
+  }
+  player.playbackRate=Number(document.getElementById("speed").value);
+  audioStatus.textContent=message;
+  markPlaying(playbackFrom,playbackTo);
+  followVerse(sv);
+  updateMediaSession();
+  player.play().then(()=>{switching=false;}).catch(e=>{switching=false;if(!(e&&e.name==="AbortError"))audioStatus.textContent="Audio konnte nicht geladen werden. Bitte Internetverbindung prüfen.";});
+}
+async function playRange(from,to,sv,si,message){
+  const my=++groupToken;
+  restored=false;
+  const st=await getSurahTiming(from,to);
+  if(my!==groupToken)return;
+  if(st&&st.t[from]&&st.t[to]&&st.t[sv]){playSurah(st,from,to,sv,si,message);return;}
+  if(isMerged(from,to))playGroup(from,to,sv,si,message);
+  else{playVerse(sv);audioStatus.textContent=message;}
+}
 function playVerse(g){
   groupToken++;clearGroup();
   pendingSeek=null;lastT=0;switching=true;
@@ -552,7 +646,7 @@ function playLearningRange(from,to,message){
   playbackFrom=from;playbackTo=to;rounds=0;groupFailed=false;
   audioStatus.textContent=message;
   updateStepUI();setPaused(false);
-  if(!isMerged(from,to))playVerse(from);else playGroup(from,to,from,0,message);
+  playRange(from,to,from,0,message);
 }
 function startNewVerseLoop(){learningPhase="newVerse";playLearningRange(currentNewVerse,currentNewVerse,`Neuer Vers: ${key(currentNewVerse)} wird allein wiederholt.${learningStart===learningEnd?" Mit Weiter bereitest du den nächsten Bereich vor.":" Wenn du ihn kannst, drücke Weiter."}`);}
 function startGroupLoop(){learningPhase="groupReview";playLearningRange(learningStart,currentNewVerse,`Gruppe wiederholen: ${key(learningStart)} – ${key(currentNewVerse)}. ${currentNewVerse>=learningEnd?"Letzter Schritt – mit Weiter bereitest du den nächsten Bereich vor.":"Wenn die Verbindung sitzt, drücke Weiter."}`);}
@@ -591,8 +685,8 @@ function goPrev(){
 function restartStep(){
   if(learningPhase==="idle")return;
   rounds=0;updateStepUI();setPaused(false);
-  if(!isMerged(playbackFrom,playbackTo)||groupFailed)playVerse(playbackFrom);
-  else playGroup(playbackFrom,playbackTo,playbackFrom,0,`Schritt neu gestartet: ${key(playbackFrom)} – ${key(playbackTo)}.`);
+  if(groupFailed)playVerse(playbackFrom);
+  else playRange(playbackFrom,playbackTo,playbackFrom,0,`Schritt neu gestartet: ${key(playbackFrom)} – ${key(playbackTo)}.`);
 }
 function togglePause(){
   if(learningPhase==="idle")return;
@@ -600,11 +694,11 @@ function togglePause(){
     player.pause();setPaused(true);
     audioStatus.textContent="Pausiert – die Position bleibt erhalten. Drücke Play.";
   }else{
-    if(isMerged(playbackFrom,playbackTo)&&!groupTrack&&!groupFailed){
+    if(restored||(isMerged(playbackFrom,playbackTo)&&!groupTrack&&!surahMode&&!groupFailed)){
       const inV=pendingSeek!==null?pendingSeek:(player.currentTime||0);
-      pendingSeek=null;
+      pendingSeek=null;restored=false;
       setPaused(false);
-      playGroup(playbackFrom,playbackTo,currentPlayingVerse,inV,`Weiter bei Vers ${key(currentPlayingVerse)}.`);
+      playRange(playbackFrom,playbackTo,currentPlayingVerse,inV,`Weiter bei Vers ${key(currentPlayingVerse)}.`);
       return;
     }
     setPaused(false);
@@ -664,6 +758,7 @@ player.addEventListener("play",()=>{
 player.addEventListener("playing",()=>{if(learningPhase!=="idle")updateMediaSession();});
 player.addEventListener("ended",()=>{
   if(learningPhase==="idle"||paused)return;
+  if(surahMode){surahTick();return;}
   if(playbackFrom===playbackTo){rounds++;updateStepUI();player.currentTime=0;player.play().catch(()=>{});return;}
   onVerseEnd();
 });
@@ -698,7 +793,7 @@ if(saved){
       stepIndex=saved.si;totalSteps=saved.ts;rounds=saved.ro||0;
       finishBtn.disabled=false;
       nextBtn.disabled=false;
-      pendingSeek=Number(saved.t)||0;
+      pendingSeek=Number(saved.t)||0;restored=true;
       player.preload="auto";
       player.src=audioUrl(currentPlayingVerse);
       player.playbackRate=Number(document.getElementById("speed").value);
