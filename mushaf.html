@@ -78,7 +78,7 @@ body.dark .small, body.dark .pageinfo, body.dark .progress-label { color:#9fb0a6
 </style>
 </head>
 <body>
-<header><h1>القرآن الكريم</h1><p>Mein Quran · Madani Mushaf · Werbefreie Demo</p><div class="ver" id="ver">v10 · 12.12.2026</div></header>
+<header><h1>القرآن الكريم</h1><p>Mein Quran · Madani Mushaf · Werbefreie Demo</p><div class="ver" id="ver">v11 · 12.12.2026</div></header>
 <div class="playerbar" id="playerbar">
 <div class="prow">
 <button class="pbtn sm" id="clearSel" aria-label="Auswahl löschen" title="Auswahl löschen"></button>
@@ -127,7 +127,7 @@ body.dark .small, body.dark .pageinfo, body.dark .progress-label { color:#9fb0a6
 <div class="bar"><div id="verseBar"></div></div>
 </div>
 <audio id="quranAudio" preload="none"></audio>
-<p class="small">Ablauf: Neuer Vers wiederholt sich allein. Mit „Weiter“ (rechts vom Play-Button) wiederholt sich der neue Vers mit allen vorherigen Versen. Im letzten Schritt bereitet „Weiter“ den nächsten Bereich vor: Die Session wird beendet, der nächste Vers ist wie ein angetippter Startvers markiert, und mit Play startet der nächste Bereich (bis Seitenende oder Sure-Ende). Mit „Zurück“ (links) gehst du einen Schritt zurück. Mit dem Stopp-Button ganz rechts beendest du die Session, mit dem Papierkorb ganz links löschst du die Auswahl (nur wenn keine Session läuft). Ohne Auswahl startet Play ab dem ersten Vers der aktuellen Seite, mit nur einem angetippten Startvers ab diesem Vers – jeweils bis zum Seitenende oder zum Ende der Sure, je nachdem, was zuerst kommt. Bei Saad Al-Ghamdi wird die durchgehende Sure-Aufnahme der Quran Foundation mit Vers-Zeitmarken abgespielt (gleichmäßige Lautstärke, natürliche Übergänge). Vor dem ersten Vers einer Sure (außer Al-Fatiha und At-Tawbah) erklingt die Basmala in der Stimme des gewählten Rezitators. Am Ende läuft die komplette Gruppe in einer Endlosschleife. Kopfhörertasten und Sperrbildschirm: Play/Pause = Pause/Fortsetzen, Nächster Titel = Weiter, Vorheriger Titel = einen Schritt zurück, Stop = Session beenden. Der Stand (Seite, Auswahl, Lernschritt, Audioposition) wird automatisch gespeichert und nach dem Neustart wiederhergestellt; die Wiedergabe startet dann nach Tipp auf Play.</p>
+<p class="small">Ablauf: Neuer Vers wiederholt sich allein. Mit „Weiter“ (rechts vom Play-Button) wiederholt sich der neue Vers mit allen vorherigen Versen. Im letzten Schritt bereitet „Weiter“ den nächsten Bereich vor: Die Session wird beendet, der nächste Vers ist wie ein angetippter Startvers markiert, und mit Play startet der nächste Bereich (bis Seitenende oder Sure-Ende). Mit „Zurück“ (links) gehst du einen Schritt zurück. Mit dem Stopp-Button ganz rechts beendest du die Session, mit dem Papierkorb ganz links löschst du die Auswahl (nur wenn keine Session läuft). Ohne Auswahl startet Play ab dem ersten Vers der aktuellen Seite, mit nur einem angetippten Startvers ab diesem Vers – jeweils bis zum Seitenende oder zum Ende der Sure, je nachdem, was zuerst kommt. Bei Saad Al-Ghamdi wird die durchgehende Sure-Aufnahme der Quran Foundation genutzt: Anhand der Vers-Zeitmarken wird jeder Abschnitt an der leisesten Stelle exakt ausgeschnitten (gleichmäßige Lautstärke, kein Anspielen des nächsten Verses). Vor dem ersten Vers einer Sure (außer Al-Fatiha und At-Tawbah) erklingt die Basmala in der Stimme des gewählten Rezitators. Am Ende läuft die komplette Gruppe in einer Endlosschleife. Kopfhörertasten und Sperrbildschirm: Play/Pause = Pause/Fortsetzen, Nächster Titel = Weiter, Vorheriger Titel = einen Schritt zurück, Stop = Session beenden. Der Stand (Seite, Auswahl, Lernschritt, Audioposition) wird automatisch gespeichert und nach dem Neustart wiederhergestellt; die Wiedergabe startet dann nach Tipp auf Play.</p>
 </section>
 
 <section class="panel"><strong>Quellen und Hinweise</strong><p class="small">Seitenlayout: Madani Mushaf (King Fahd Complex), Seitendaten aus dem Projekt zonetecde/mushaf-layout, Schriften (QCF) von Quran Foundation / KFGQPC. Audio: EveryAyah.com, Saad Al-Ghamdi und Mishary Al-Afasy. Vor einer öffentlichen Veröffentlichung müssen die Nutzungsrechte von Schriften und Audio geprüft werden.</p></section>
@@ -174,7 +174,7 @@ let playbackFrom=1,playbackTo=1,currentPlayingVerse=1,stepIndex=0,totalSteps=1,r
 let pendingSeek=null,lastSave=0,switching=false,lastT=0;
 let groupTrack=null,groupToken=0,roundsBase=0,groupFailed=false;
 const decCache=new Map();
-let surahMode=null,restored=false;
+let restored=false;
 const QF_RECITER={"Ghamadi_40kbps":13};
 const timingCache=new Map();
 const pageCache=new Map(),fontCache=new Map();
@@ -186,11 +186,6 @@ function updatePlayBtn(){
   clearBtn.disabled=(learningPhase!=="idle");
 }
 function inVerseTime(){
-  if(surahMode){
-    const raw=pendingSeek!==null?pendingSeek:(player.currentTime||0);
-    const tv=surahMode.t[currentPlayingVerse];
-    return tv?Math.max(0,raw-tv[0]):0;
-  }
   const gt=groupTrack;
   const raw=pendingSeek!==null?pendingSeek:(player.currentTime||0);
   if(!gt)return raw;
@@ -380,43 +375,7 @@ function onVerseEnd(){
   if(playbackFrom===playbackTo){saveState();return;}
   playVerse(playbackFrom);
 }
-function surahTick(){
-  const sm=surahMode;
-  if(!sm||switching||learningPhase==="idle"||paused)return false;
-  const t=player.currentTime;
-  if(t>=sm.le-0.08||player.ended){
-    player.currentTime=sm.ls;rounds++;updateStepUI();
-    if(player.paused)player.play().catch(()=>{});
-    return true;
-  }
-  return false;
-}
-setInterval(surahTick,50);
 player.addEventListener("timeupdate",()=>{
-  if(surahMode){
-    const sm=surahMode;
-    if(surahTick())return;
-    const t=player.currentTime;
-    let g=sm.from;
-    for(let v=sm.from;v<=sm.to;v++){if(t>=sm.t[v][0]-0.02)g=v;}
-    if(g!==currentPlayingVerse&&!switching){
-      currentPlayingVerse=g;
-      document.getElementById("verseLabel").textContent=`Vers ${key(g)} (${g-playbackFrom+1} von ${playbackTo-playbackFrom+1})`;
-      followVerse(g);updateMediaSession();
-    }
-    const tv=sm.t[currentPlayingVerse]||[sm.ls,sm.le],vd=tv[1]-tv[0],seg=Math.max(0,Math.min(vd,t-tv[0]));
-    document.getElementById("verseBar").style.width=(vd>0?seg/vd*100:0)+"%";
-    document.getElementById("timeLabel").textContent=fmt(seg)+" / "+fmt(vd);
-    const now=Date.now();
-    if(now-lastSave>1000){
-      lastSave=now;saveState();
-      const ld=sm.le-sm.ls;
-      if("mediaSession" in navigator&&navigator.mediaSession.setPositionState&&ld>0){
-        try{navigator.mediaSession.setPositionState({duration:ld,playbackRate:player.playbackRate||1,position:Math.max(0,Math.min(ld,t-sm.ls))});}catch(e){}
-      }
-    }
-    return;
-  }
   const d=player.duration,t=player.currentTime,gt=groupTrack;
   if(gt&&!switching){
     if(isFinite(d)&&d>0&&lastT>d-1.2&&t<lastT-0.6&&t<1.0)roundsBase+=gt.reps;
@@ -486,7 +445,7 @@ function updateMediaSession(){
 }
 function clearGroup(){
   if(groupTrack&&groupTrack.url){try{URL.revokeObjectURL(groupTrack.url);}catch(e){}}
-  groupTrack=null;surahMode=null;
+  groupTrack=null;
 }
 function needsBasm(g){const k=fromG(g);return k.a===1&&k.s!==1&&k.s!==9;}
 function basmUrl(){return `https://everyayah.com/data/${document.getElementById("reciter").value}/bismillah.mp3`;}
@@ -545,17 +504,18 @@ async function buildGroup(from,to,key2){
   const url=URL.createObjectURL(wavBlob(pcm,sr));
   return {key:key2,from:from,to:to,url:url,offs:offs,durs:durs,cycleDur:cycleLen/sr,reps:reps};
 }
-async function playGroup(from,to,startVerse,startIn,message){
+async function playGroup(from,to,startVerse,startIn,message,st){
   const my=++groupToken;
   switching=true;lastT=0;
   try{player.pause();}catch(e){}
-  const key2=from+"-"+to+"-"+document.getElementById("reciter").value;
+  const key2=from+"-"+to+"-"+document.getElementById("reciter").value+(st?"-qf":"");
   let tr=(groupTrack&&groupTrack.key===key2)?groupTrack:null;
   if(!tr){
     audioStatus.textContent="Lade Gruppe …";
-    try{tr=await buildGroup(from,to,key2);}
+    try{tr=st?await buildSurahSeg(st,from,to,key2):await buildGroup(from,to,key2);}
     catch(e){
       if(my!==groupToken)return;
+      if(st){playGroupOrVerse(from,to,startVerse,startIn,message);return;}
       groupFailed=true;clearGroup();
       audioStatus.textContent="Gruppe konnte nicht zusammengefügt werden – es wird Vers für Vers abgespielt (die Anzeige auf dem Sperrbildschirm kann verschwinden).";
       playVerse(startVerse);
@@ -596,35 +556,104 @@ async function getSurahTiming(from,to){
     return res;
   }catch(e){return null;}
 }
-function playSurah(st,from,to,sv,si,message){
-  groupToken++;clearGroup();
-  surahMode={url:st.url,t:st.t,from:from,to:to,ls:st.t[from][0],le:st.t[to][1]};
-  switching=true;lastT=0;
-  currentPlayingVerse=sv;
-  document.getElementById("verseLabel").textContent=`Vers ${key(sv)} (${sv-playbackFrom+1} von ${playbackTo-playbackFrom+1})`;
-  const target=st.t[sv][0]+(si||0);
-  player.loop=false;
-  if(player.src!==st.url){
-    try{player.pause();}catch(e){}
-    pendingSeek=target;
-    player.src=st.url;
-  }else{
-    pendingSeek=null;
-    try{player.currentTime=target;}catch(e){}
+const id3Cache=new Map();
+let regionCache=null;
+async function id3Size(url){
+  if(id3Cache.has(url))return id3Cache.get(url);
+  const r=await fetch(url,{headers:{Range:"bytes=0-9"}});
+  const b=new Uint8Array(await r.arrayBuffer());
+  let n=0;
+  if(b.length>=10&&b[0]===73&&b[1]===68&&b[2]===51){n=10+(((b[6]&127)<<21)|((b[7]&127)<<14)|((b[8]&127)<<7)|(b[9]&127));if(b[5]&16)n+=10;}
+  id3Cache.set(url,n);return n;
+}
+async function getRegion(st,from,to){
+  // Ein Download pro Lernbereich: der ganze Bereich wird einmal geladen und dekodiert
+  let rf=from,rt=to;
+  if(learningPhase!=="idle"&&st.t[learningStart]&&st.t[learningEnd]&&learningStart<=from&&learningEnd>=to){rf=learningStart;rt=learningEnd;}
+  const pre=Math.max(0,st.t[rf][0]-0.8),post=st.t[rt][1]+1.8;
+  const c=regionCache;
+  if(c&&c.url===st.url&&c.base<=Math.max(0,st.t[from][0]-0.6)&&c.end>=Math.min(c.fileEnd||1e9,st.t[to][1]+1.5))return c;
+  const BPS=32000,id3=await id3Size(st.url);
+  const r=await fetch(st.url,{headers:{Range:`bytes=${id3+Math.floor(pre*BPS)}-${id3+Math.ceil(post*BPS)}`}});
+  if(r.status!==206)throw new Error("Range "+r.status);
+  const ab=await r.arrayBuffer();
+  const AC=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+  const ctx=new AC(1,1,44100);
+  const b=await new Promise((res,rej)=>{const q=ctx.decodeAudioData(ab,res,rej);if(q&&q.catch)q.catch(rej);});
+  const n=b.numberOfChannels,len=b.length,m=new Float32Array(len);
+  for(let ch=0;ch<n;ch++){const d=b.getChannelData(ch);for(let k=0;k<len;k++)m[k]+=d[k]/n;}
+  regionCache={url:st.url,base:pre,end:pre+len/b.sampleRate,sr:b.sampleRate,m:m,fileEnd:(post>pre+len/b.sampleRate+0.5)?pre+len/b.sampleRate:null};
+  return regionCache;
+}
+function quietPoint(rg,t0,t1){
+  // leiseste 10-ms-Stelle im Fenster [t0,t1]
+  const sr=rg.sr,w=Math.round(sr*0.01),m=rg.m;
+  let a=Math.max(0,Math.round((t0-rg.base)*sr)),e=Math.min(m.length-w,Math.round((t1-rg.base)*sr));
+  let best=a,bv=Infinity;
+  for(let i=a;i<=e;i+=Math.round(w/2)){let s=0;for(let k=0;k<w;k++){const x=m[i+k];s+=x*x;}if(s<bv){bv=s;best=i;}}
+  return rg.base+(best+w/2)/sr;
+}
+const bndCache=new Map();
+function dsMono(b,i0,i1,F){
+  const n=b.numberOfChannels,chs=[];for(let c=0;c<n;c++)chs.push(b.getChannelData(c));
+  i1=Math.min(i1,b.length);const len=Math.max(0,Math.floor((i1-i0)/F)),o=new Float32Array(len);
+  for(let i=0;i<len;i++){let s=0;for(let k=0;k<F;k++){const j=i0+i*F+k;for(let c=0;c<n;c++)s+=chs[c][j];}o[i]=s/(F*n);}
+  return o;
+}
+async function verseStart(rg,st,g){
+  // Genaue Versgrenze: Anfang der EveryAyah-Datei (gleiche Aufnahme) in der Sure-Aufnahme suchen
+  const ck=st.url+"#"+g;
+  if(bndCache.has(ck))return bndCache.get(ck);
+  let res=null;
+  try{
+    const b=await getBuf(g),F=11,sr=rg.sr/F;
+    const tpl=dsMono(b,0,Math.round(b.sampleRate*0.6),F);
+    const approx=st.t[g][0],ws=Math.max(rg.base,approx-0.5),we=Math.min(rg.end,approx+1.1);
+    const i0=Math.round((ws-rg.base)*rg.sr),i1=Math.round((we-rg.base)*rg.sr),wl=Math.floor((i1-i0)/F),win=new Float32Array(wl);
+    for(let i=0;i<wl;i++){let s=0;for(let k=0;k<F;k++)s+=rg.m[i0+i*F+k]||0;win[i]=s/F;}
+    let tn=0;for(let k=0;k<tpl.length;k++)tn+=tpl[k]*tpl[k];
+    let best=-1,bl=0;
+    for(let l=0;l+tpl.length<=wl;l++){
+      let d=0,e=0;
+      for(let k=0;k<tpl.length;k++){const x=win[l+k];d+=x*tpl[k];e+=x*x;}
+      const sc=d/Math.sqrt(e*tn+1e-12);
+      if(sc>best){best=sc;bl=l;}
+    }
+    if(best>0.6)res=ws+bl/sr;
+  }catch(e){}
+  bndCache.set(ck,res);
+  return res;
+}
+async function buildSurahSeg(st,from,to,key2){
+  const rg=await getRegion(st,from,to);
+  const ls=st.t[from][0],le=st.t[to][1];
+  let cs,ce;
+  if(ls<0.05)cs=Math.max(rg.base,0);
+  else{const v=await verseStart(rg,st,from);cs=v!==null?v:quietPoint(rg,ls-0.15,ls+0.2);}
+  if(st.t[to+1]){const v=await verseStart(rg,st,to+1);ce=v!==null?v:quietPoint(rg,le-0.25,le+0.12);}
+  else ce=Math.min(rg.end,le);
+  const sr=rg.sr,s0=Math.max(0,Math.round((cs-rg.base)*sr)),s1=Math.min(rg.m.length,Math.round((ce-rg.base)*sr));
+  const len=Math.max(1,s1-s0),pcm=new Int16Array(len),fade=Math.min(Math.round(sr*0.012),Math.floor(len/4));
+  for(let k=0;k<len;k++){
+    let x=rg.m[s0+k];
+    if(k<fade)x*=k/fade;else if(k>len-fade)x*=(len-k)/fade;
+    x=Math.max(-1,Math.min(1,x));pcm[k]=x<0?x*32768:x*32767;
   }
-  player.playbackRate=Number(document.getElementById("speed").value);
-  audioStatus.textContent=message;
-  markPlaying(playbackFrom,playbackTo);
-  followVerse(sv);
-  updateMediaSession();
-  player.play().then(()=>{switching=false;}).catch(e=>{switching=false;if(!(e&&e.name==="AbortError"))audioStatus.textContent="Audio konnte nicht geladen werden. Bitte Internetverbindung prüfen.";});
+  const total=len/sr,offs=[],durs=[];
+  for(let g=from;g<=to;g++)offs.push(g===from?0:Math.max(0,Math.min(total,st.t[g][0]-cs)));
+  for(let i=0;i<offs.length;i++)durs.push(Math.max(0.05,(i+1<offs.length?offs[i+1]:total)-offs[i]));
+  const url=URL.createObjectURL(wavBlob(pcm,sr));
+  return {key:key2,from:from,to:to,url:url,offs:offs,durs:durs,cycleDur:total,reps:1};
 }
 async function playRange(from,to,sv,si,message){
   const my=++groupToken;
   restored=false;
   const st=await getSurahTiming(from,to);
   if(my!==groupToken)return;
-  if(st&&st.t[from]&&st.t[to]&&st.t[sv]){playSurah(st,from,to,sv,si,message);return;}
+  if(st&&st.t[from]&&st.t[to]&&st.t[sv]){playGroup(from,to,sv,si,message,st);return;}
+  playGroupOrVerse(from,to,sv,si,message);
+}
+function playGroupOrVerse(from,to,sv,si,message){
   if(isMerged(from,to))playGroup(from,to,sv,si,message);
   else{playVerse(sv);audioStatus.textContent=message;}
 }
@@ -694,7 +723,7 @@ function togglePause(){
     player.pause();setPaused(true);
     audioStatus.textContent="Pausiert – die Position bleibt erhalten. Drücke Play.";
   }else{
-    if(restored||(isMerged(playbackFrom,playbackTo)&&!groupTrack&&!surahMode&&!groupFailed)){
+    if(restored||(isMerged(playbackFrom,playbackTo)&&!groupTrack&&!groupFailed)){
       const inV=pendingSeek!==null?pendingSeek:(player.currentTime||0);
       pendingSeek=null;restored=false;
       setPaused(false);
@@ -758,7 +787,6 @@ player.addEventListener("play",()=>{
 player.addEventListener("playing",()=>{if(learningPhase!=="idle")updateMediaSession();});
 player.addEventListener("ended",()=>{
   if(learningPhase==="idle"||paused)return;
-  if(surahMode){surahTick();return;}
   if(playbackFrom===playbackTo){rounds++;updateStepUI();player.currentTime=0;player.play().catch(()=>{});return;}
   onVerseEnd();
 });
