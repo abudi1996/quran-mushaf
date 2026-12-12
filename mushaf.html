@@ -78,7 +78,7 @@ body.dark .small, body.dark .pageinfo, body.dark .progress-label { color:#9fb0a6
 </style>
 </head>
 <body>
-<header><h1>القرآن الكريم</h1><p>Mein Quran · Madani Mushaf · Werbefreie Demo</p><div class="ver" id="ver">v8 · 12.12.2026</div></header>
+<header><h1>القرآن الكريم</h1><p>Mein Quran · Madani Mushaf · Werbefreie Demo</p><div class="ver" id="ver">v9 · 12.12.2026</div></header>
 <div class="playerbar" id="playerbar">
 <div class="prow">
 <button class="pbtn sm" id="clearSel" aria-label="Auswahl löschen" title="Auswahl löschen"></button>
@@ -127,7 +127,7 @@ body.dark .small, body.dark .pageinfo, body.dark .progress-label { color:#9fb0a6
 <div class="bar"><div id="verseBar"></div></div>
 </div>
 <audio id="quranAudio" preload="none"></audio>
-<p class="small">Ablauf: Neuer Vers wiederholt sich allein. Mit „Weiter“ (rechts vom Play-Button) wiederholt sich der neue Vers mit allen vorherigen Versen. Im letzten Schritt bereitet „Weiter“ den nächsten Bereich vor: Die Session wird beendet, der nächste Vers ist wie ein angetippter Startvers markiert, und mit Play startet der nächste Bereich (bis Seitenende oder Sure-Ende). Mit „Zurück“ (links) gehst du einen Schritt zurück. Mit dem Stopp-Button ganz rechts beendest du die Session, mit dem Papierkorb ganz links löschst du die Auswahl (nur wenn keine Session läuft). Ohne Auswahl startet Play ab dem ersten Vers der aktuellen Seite, mit nur einem angetippten Startvers ab diesem Vers – jeweils bis zum Seitenende oder zum Ende der Sure, je nachdem, was zuerst kommt. Am Ende läuft die komplette Gruppe in einer Endlosschleife. Kopfhörertasten und Sperrbildschirm: Play/Pause = Pause/Fortsetzen, Nächster Titel = Weiter, Vorheriger Titel = einen Schritt zurück, Stop = Session beenden. Der Stand (Seite, Auswahl, Lernschritt, Audioposition) wird automatisch gespeichert und nach dem Neustart wiederhergestellt; die Wiedergabe startet dann nach Tipp auf Play.</p>
+<p class="small">Ablauf: Neuer Vers wiederholt sich allein. Mit „Weiter“ (rechts vom Play-Button) wiederholt sich der neue Vers mit allen vorherigen Versen. Im letzten Schritt bereitet „Weiter“ den nächsten Bereich vor: Die Session wird beendet, der nächste Vers ist wie ein angetippter Startvers markiert, und mit Play startet der nächste Bereich (bis Seitenende oder Sure-Ende). Mit „Zurück“ (links) gehst du einen Schritt zurück. Mit dem Stopp-Button ganz rechts beendest du die Session, mit dem Papierkorb ganz links löschst du die Auswahl (nur wenn keine Session läuft). Ohne Auswahl startet Play ab dem ersten Vers der aktuellen Seite, mit nur einem angetippten Startvers ab diesem Vers – jeweils bis zum Seitenende oder zum Ende der Sure, je nachdem, was zuerst kommt. Vor dem ersten Vers einer Sure (außer Al-Fatiha und At-Tawbah) erklingt die Basmala in der Stimme des gewählten Rezitators. Am Ende läuft die komplette Gruppe in einer Endlosschleife. Kopfhörertasten und Sperrbildschirm: Play/Pause = Pause/Fortsetzen, Nächster Titel = Weiter, Vorheriger Titel = einen Schritt zurück, Stop = Session beenden. Der Stand (Seite, Auswahl, Lernschritt, Audioposition) wird automatisch gespeichert und nach dem Neustart wiederhergestellt; die Wiedergabe startet dann nach Tipp auf Play.</p>
 </section>
 
 <section class="panel"><strong>Quellen und Hinweise</strong><p class="small">Seitenlayout: Madani Mushaf (King Fahd Complex), Seitendaten aus dem Projekt zonetecde/mushaf-layout, Schriften (QCF) von Quran Foundation / KFGQPC. Audio: EveryAyah.com, Saad Al-Ghamdi und Mishary Al-Afasy. Vor einer öffentlichen Veröffentlichung müssen die Nutzungsrechte von Schriften und Audio geprüft werden.</p></section>
@@ -444,8 +444,11 @@ function clearGroup(){
   if(groupTrack&&groupTrack.url){try{URL.revokeObjectURL(groupTrack.url);}catch(e){}}
   groupTrack=null;
 }
+function needsBasm(g){const k=fromG(g);return k.a===1&&k.s!==1&&k.s!==9;}
+function basmUrl(){return `https://everyayah.com/data/${document.getElementById("reciter").value}/bismillah.mp3`;}
+function isMerged(from,to){return from!==to||needsBasm(from);}
 async function getBuf(g){
-  const k=audioUrl(g);
+  const k=g==="basm"?basmUrl():audioUrl(g);
   if(decCache.has(k))return decCache.get(k);
   const r=await fetch(k);
   if(!r.ok)throw new Error("HTTP "+r.status);
@@ -469,7 +472,11 @@ function wavBlob(pcm,sr){
 }
 async function buildGroup(from,to,key2){
   const bufs=[];
-  for(let g=from;g<=to;g++)bufs.push(await getBuf(g));
+  const segOf=[];
+  for(let g=from;g<=to;g++){
+    if(needsBasm(g)){bufs.push(await getBuf("basm"));segOf.push(g-from);}
+    bufs.push(await getBuf(g));segOf.push(g-from);
+  }
   const sr=44100;
   const cycleLen=bufs.reduce((a,b)=>a+b.length,0);
   const reps=1;
@@ -479,7 +486,7 @@ async function buildGroup(from,to,key2){
   for(let r=0;r<reps;r++){
     for(let i=0;i<bufs.length;i++){
       const b=bufs[i],n=b.numberOfChannels,len=b.length;
-      if(r===0){offs.push(pos/sr);durs.push(len/sr);}
+      if(r===0){const vi=segOf[i];if(offs.length<=vi){offs.push(pos/sr);durs.push(len/sr);}else durs[vi]+=len/sr;}
       const chs=[];
       for(let c=0;c<n;c++)chs.push(b.getChannelData(c));
       for(let j=0;j<len;j++){
@@ -545,7 +552,7 @@ function playLearningRange(from,to,message){
   playbackFrom=from;playbackTo=to;rounds=0;groupFailed=false;
   audioStatus.textContent=message;
   updateStepUI();setPaused(false);
-  if(from===to)playVerse(from);else playGroup(from,to,from,0,message);
+  if(!isMerged(from,to))playVerse(from);else playGroup(from,to,from,0,message);
 }
 function startNewVerseLoop(){learningPhase="newVerse";playLearningRange(currentNewVerse,currentNewVerse,`Neuer Vers: ${key(currentNewVerse)} wird allein wiederholt.${learningStart===learningEnd?" Mit Weiter bereitest du den nächsten Bereich vor.":" Wenn du ihn kannst, drücke Weiter."}`);}
 function startGroupLoop(){learningPhase="groupReview";playLearningRange(learningStart,currentNewVerse,`Gruppe wiederholen: ${key(learningStart)} – ${key(currentNewVerse)}. ${currentNewVerse>=learningEnd?"Letzter Schritt – mit Weiter bereitest du den nächsten Bereich vor.":"Wenn die Verbindung sitzt, drücke Weiter."}`);}
@@ -584,7 +591,7 @@ function goPrev(){
 function restartStep(){
   if(learningPhase==="idle")return;
   rounds=0;updateStepUI();setPaused(false);
-  if(playbackFrom===playbackTo||groupFailed)playVerse(playbackFrom);
+  if(!isMerged(playbackFrom,playbackTo)||groupFailed)playVerse(playbackFrom);
   else playGroup(playbackFrom,playbackTo,playbackFrom,0,`Schritt neu gestartet: ${key(playbackFrom)} – ${key(playbackTo)}.`);
 }
 function togglePause(){
@@ -593,7 +600,7 @@ function togglePause(){
     player.pause();setPaused(true);
     audioStatus.textContent="Pausiert – die Position bleibt erhalten. Drücke Play.";
   }else{
-    if(playbackFrom!==playbackTo&&!groupTrack&&!groupFailed){
+    if(isMerged(playbackFrom,playbackTo)&&!groupTrack&&!groupFailed){
       const inV=pendingSeek!==null?pendingSeek:(player.currentTime||0);
       pendingSeek=null;
       setPaused(false);
